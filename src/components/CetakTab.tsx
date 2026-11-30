@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { AppState, Siswa } from '../types';
-import { hitungNA, hitungCapaian, getCatatanAuto } from '../constants';
+import { hitungNA, hitungCapaian, getCatatanAuto, getMapelInisial } from '../constants';
 import { Printer, Eye, School, BookOpen, AlertCircle } from 'lucide-react';
 
 interface CetakTabProps {
@@ -157,7 +157,7 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                     totalNA += na;
                     validCount++;
                   }
-                  const cap = hitungCapaian(m.tp, arr);
+                  const cap = hitungCapaian(m.tp, arr, siswa.nama);
                   return { m, na, cap, mIdx };
                 });
 
@@ -172,59 +172,97 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                     className="print-page-break max-w-[210mm] mx-auto bg-white p-8 sm:p-12 shadow-md rounded-lg border border-slate-200 font-serif-rapor text-slate-900 leading-normal"
                     style={{ minHeight: '297mm' }}
                   >
-                    {/* Header */}
-                    <div className="text-center pb-2 border-b-2 border-slate-800">
-                      <div className="text-xs uppercase tracking-widest font-sans font-bold text-slate-500 mb-1">
-                        Kementerian Pendidikan Dasar dan Menengah Republik Indonesia
+                    {/* Header Kop Raport Hasil Belajar (Kiri: Logo Pemda, Tengah: Identitas, Kanan: Logo Sekolah) */}
+                    <div className="flex items-center justify-between gap-3 pb-2.5 border-b-2 border-slate-800">
+                      <div className="w-16 h-16 flex-shrink-0 flex items-center justify-center">
+                        {state.sekolah.logoPemda ? (
+                          <img
+                            src={state.sekolah.logoPemda}
+                            alt="Logo Pemda"
+                            className="w-16 h-16 object-contain"
+                          />
+                        ) : null}
                       </div>
-                      <h1 className="text-base sm:text-lg font-bold uppercase tracking-wide">
-                        Laporan Hasil Belajar Peserta Didik
-                      </h1>
-                      <div className="text-sm font-bold uppercase">
-                        Sekolah Menengah Pertama (SMP)
+
+                      <div className="flex-1 text-center">
+                        <div className="text-[11px] uppercase tracking-widest font-sans font-bold text-slate-500 mb-0.5">
+                          Kementerian Pendidikan Dasar dan Menengah Republik Indonesia
+                        </div>
+                        <h1 className="text-base sm:text-lg font-bold uppercase tracking-wide leading-snug">
+                          Laporan Hasil Belajar Peserta Didik
+                        </h1>
+                        <div className="text-sm font-bold uppercase">
+                          Sekolah Menengah Pertama (SMP)
+                        </div>
+                        <div className="text-xs sm:text-sm mt-0.5 text-slate-700 font-semibold">
+                          {state.sekolah.nama} — NPSN: {state.sekolah.npsn}
+                        </div>
+                        <div className="text-[11px] text-slate-600 mt-0.5">
+                          {state.sekolah.alamat}, {state.sekolah.kel}, Kec. {state.sekolah.kec}, Kab.{' '}
+                          {state.sekolah.kab} — {state.sekolah.prov}
+                        </div>
                       </div>
-                      <div className="text-xs sm:text-sm mt-0.5 text-slate-700">
-                        {state.sekolah.nama} — NPSN: {state.sekolah.npsn}
-                      </div>
-                      <div className="text-xs text-slate-600 mt-0.5">
-                        {state.sekolah.alamat}, {state.sekolah.kel}, Kec. {state.sekolah.kec}, Kab.{' '}
-                        {state.sekolah.kab} — {state.sekolah.prov}
+
+                      <div className="w-16 h-16 flex-shrink-0 flex items-center justify-center">
+                        {state.sekolah.logo ? (
+                          <img
+                            src={state.sekolah.logo}
+                            alt="Logo Sekolah"
+                            className="w-16 h-16 object-contain"
+                          />
+                        ) : null}
                       </div>
                     </div>
 
                     {/* Student Identity Block */}
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:text-sm my-3 pb-2 border-b border-slate-300">
-                      <div className="flex">
-                        <span className="w-36 font-semibold">Nama Peserta Didik</span>
-                        <span className="w-3">:</span>
-                        <span className="font-bold uppercase flex-1">{siswa.nama || '—'}</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_13rem] print:grid-cols-[minmax(0,1fr)_13rem] gap-x-4 gap-y-1 text-xs sm:text-sm my-3 pb-2 border-b border-slate-300">
+                      <div className="flex items-baseline">
+                        <span className="w-36 flex-shrink-0 font-semibold whitespace-nowrap">
+                          Nama Peserta Didik
+                        </span>
+                        <span className="w-3 flex-shrink-0">:</span>
+                        <span className="font-bold uppercase flex-1 min-w-0">
+                          {siswa.nama || '—'}
+                        </span>
                       </div>
-                      <div className="flex">
-                        <span className="w-28 font-semibold">Kelas</span>
-                        <span className="w-3">:</span>
-                        <span className="font-bold flex-1">{state.sekolah.kelas}</span>
+                      <div className="flex items-baseline">
+                        <span className="w-24 flex-shrink-0 font-semibold whitespace-nowrap">
+                          Kelas
+                        </span>
+                        <span className="w-3 flex-shrink-0">:</span>
+                        <span className="font-bold flex-1 whitespace-nowrap">
+                          {state.sekolah.kelas}
+                        </span>
                       </div>
-                      <div className="flex">
-                        <span className="w-36 font-semibold">NISN / NIS</span>
-                        <span className="w-3">:</span>
-                        <span className="flex-1 font-mono">
+                      <div className="flex items-baseline">
+                        <span className="w-36 flex-shrink-0 font-semibold whitespace-nowrap">
+                          NISN / NIS
+                        </span>
+                        <span className="w-3 flex-shrink-0">:</span>
+                        <span className="flex-1 min-w-0 font-mono">
                           {siswa.nisn || '-'} / {siswa.nis || '-'}
                         </span>
                       </div>
-                      <div className="flex">
-                        <span className="w-28 font-semibold">Fase</span>
-                        <span className="w-3">:</span>
-                        <span className="flex-1">{state.sekolah.fase}</span>
+                      <div className="flex items-baseline">
+                        <span className="w-24 flex-shrink-0 font-semibold whitespace-nowrap">
+                          Fase
+                        </span>
+                        <span className="w-3 flex-shrink-0">:</span>
+                        <span className="flex-1 whitespace-nowrap">{state.sekolah.fase}</span>
                       </div>
-                      <div className="flex">
-                        <span className="w-36 font-semibold">Semester</span>
-                        <span className="w-3">:</span>
-                        <span className="flex-1">{state.sekolah.sem}</span>
+                      <div className="flex items-baseline">
+                        <span className="w-36 flex-shrink-0 font-semibold whitespace-nowrap">
+                          Semester
+                        </span>
+                        <span className="w-3 flex-shrink-0">:</span>
+                        <span className="flex-1 min-w-0">{state.sekolah.sem}</span>
                       </div>
-                      <div className="flex">
-                        <span className="w-28 font-semibold">Tahun Ajaran</span>
-                        <span className="w-3">:</span>
-                        <span className="flex-1">{state.sekolah.ta}</span>
+                      <div className="flex items-baseline">
+                        <span className="w-24 flex-shrink-0 font-semibold whitespace-nowrap">
+                          Tahun Ajaran
+                        </span>
+                        <span className="w-3 flex-shrink-0">:</span>
+                        <span className="flex-1 whitespace-nowrap">{state.sekolah.ta}</span>
                       </div>
                     </div>
 
@@ -466,80 +504,145 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                 Pilih peserta didik terlebih dahulu.
               </div>
             ) : (
-              targetSiswaList.map((siswa) => (
-                <div
-                  key={siswa.nis}
-                  className="print-page-break max-w-[210mm] mx-auto bg-white p-12 sm:p-16 shadow-md rounded-lg font-serif-rapor text-slate-900"
-                  style={{ minHeight: '297mm' }}
-                >
-                  <div className="border-[5px] border-double border-teal-800 rounded-2xl p-8 sm:p-12 flex flex-col justify-between items-center text-center h-full min-h-[250mm]">
-                    <div>
-                      <div className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700">
-                        Kementerian Pendidikan Dasar dan Menengah
-                      </div>
-                      <div className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 mt-0.5">
-                        Republik Indonesia
-                      </div>
-                    </div>
+              targetSiswaList.map((siswa) => {
+                const kontakParts = [
+                  state.sekolah.telp ? `Telp. ${state.sekolah.telp}` : '',
+                  state.sekolah.email || '',
+                  state.sekolah.web || '',
+                ].filter(Boolean);
 
-                    <div className="my-6">
-                      {state.sekolah.logo ? (
-                        <img
-                          src={state.sekolah.logo}
-                          alt="Logo Sekolah"
-                          className="w-32 h-32 object-contain mx-auto drop-shadow"
-                        />
-                      ) : (
-                        <div className="w-28 h-28 mx-auto rounded-full bg-teal-50 border-2 border-teal-800 flex items-center justify-center">
-                          <School className="w-16 h-16 text-teal-800" />
+                return (
+                  <div
+                    key={siswa.nis}
+                    className="print-page-break max-w-[210mm] mx-auto bg-white p-8 sm:p-12 print:p-6 shadow-md print:shadow-none rounded-lg font-serif-rapor text-slate-900"
+                    style={{ minHeight: '297mm' }}
+                  >
+                    {/* Outer Double Frame */}
+                    <div className="relative border-[4px] border-[#0b3d3f] rounded-2xl p-2 h-full min-h-[262mm] flex flex-col">
+                      {/* Inner Gold-Tinted Accent Frame */}
+                      <div className="relative border-[1.5px] border-amber-700/70 rounded-xl px-6 py-8 sm:px-12 sm:py-10 flex-1 flex flex-col justify-between items-center text-center bg-gradient-to-b from-[#f7fbfb] via-white to-[#f7fbfb]">
+                        {/* 4 Corner Ornaments */}
+                        <svg className="w-8 h-8 text-[#0b3d3f] absolute top-3 left-3 pointer-events-none" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                          <path d="M2 18V2H18" stroke="currentColor" strokeWidth="2" />
+                          <path d="M6 12V6H12" stroke="#b45309" strokeWidth="1.5" />
+                          <circle cx="6" cy="6" r="1.5" fill="#b45309" />
+                        </svg>
+                        <svg className="w-8 h-8 text-[#0b3d3f] absolute top-3 right-3 pointer-events-none" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                          <path d="M30 18V2H14" stroke="currentColor" strokeWidth="2" />
+                          <path d="M26 12V6H20" stroke="#b45309" strokeWidth="1.5" />
+                          <circle cx="26" cy="6" r="1.5" fill="#b45309" />
+                        </svg>
+                        <svg className="w-8 h-8 text-[#0b3d3f] absolute bottom-3 left-3 pointer-events-none" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                          <path d="M2 14V30H18" stroke="currentColor" strokeWidth="2" />
+                          <path d="M6 20V26H12" stroke="#b45309" strokeWidth="1.5" />
+                          <circle cx="6" cy="26" r="1.5" fill="#b45309" />
+                        </svg>
+                        <svg className="w-8 h-8 text-[#0b3d3f] absolute bottom-3 right-3 pointer-events-none" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                          <path d="M30 14V30H14" stroke="currentColor" strokeWidth="2" />
+                          <path d="M26 20V26H20" stroke="#b45309" strokeWidth="1.5" />
+                          <circle cx="26" cy="26" r="1.5" fill="#b45309" />
+                        </svg>
+
+                        {/* Top Ministry Header */}
+                        <div className="pt-2 space-y-1">
+                          <div className="text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#0b3d3f]">
+                            Kementerian Pendidikan Dasar dan Menengah
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-slate-700">
+                            Republik Indonesia
+                          </div>
+                          <div className="flex items-center justify-center gap-2 pt-2">
+                            <span className="h-px w-12 bg-amber-700/60" />
+                            <span className="w-2 h-2 rotate-45 border border-amber-700 bg-amber-600/30" />
+                            <span className="h-px w-12 bg-amber-700/60" />
+                          </div>
                         </div>
-                      )}
-                    </div>
 
-                    <div className="space-y-2">
-                      <h1 className="text-4xl sm:text-5xl font-black tracking-[0.3em] text-[#0b3d3f]">
-                        RAPOR
-                      </h1>
-                      <h2 className="text-lg sm:text-xl font-bold tracking-[0.2em] text-[#0b3d3f]">
-                        PESERTA DIDIK
-                      </h2>
-                      <div className="text-xs sm:text-sm uppercase tracking-widest text-slate-600 font-semibold pt-1">
-                        Sekolah Menengah Pertama (SMP)
-                      </div>
-                    </div>
+                        {/* School Logo */}
+                        <div className="my-4">
+                          {state.sekolah.logo ? (
+                            <img
+                              src={state.sekolah.logo}
+                              alt="Logo Sekolah"
+                              className="w-36 h-36 object-contain mx-auto drop-shadow-sm"
+                            />
+                          ) : (
+                            <div className="w-28 h-28 mx-auto flex items-center justify-center">
+                              <School className="w-16 h-16 text-[#0b3d3f]" />
+                            </div>
+                          )}
+                        </div>
 
-                    {/* Student box */}
-                    <div className="border border-slate-700 rounded-xl p-5 w-full max-w-md my-6 text-xs sm:text-sm">
-                      <div className="text-slate-500 mb-1 font-sans uppercase tracking-wider text-[11px]">
-                        Nama Peserta Didik:
-                      </div>
-                      <div className="text-base sm:text-lg font-bold text-slate-900 pb-1.5 border-b border-dotted border-slate-400 uppercase">
-                        {siswa.nama || '—'}
-                      </div>
-                      <div className="mt-2 font-mono text-xs text-slate-700">
-                        NISN / NIS: {siswa.nisn || '—'} / {siswa.nis || '—'}
-                      </div>
-                    </div>
+                        {/* Title Block */}
+                        <div className="space-y-2">
+                          <div className="text-[11px] font-sans font-bold uppercase tracking-[0.28em] text-amber-800">
+                            Kurikulum Merdeka
+                          </div>
+                          <h1 className="text-4xl sm:text-5xl font-black tracking-[0.3em] text-[#0b3d3f] pl-[0.3em]">
+                            RAPOR
+                          </h1>
+                          <h2 className="text-lg sm:text-xl font-bold tracking-[0.22em] text-[#0b3d3f] pl-[0.22em]">
+                            PESERTA DIDIK
+                          </h2>
+                          <div className="text-xs sm:text-sm uppercase tracking-[0.16em] text-slate-600 font-semibold pt-0.5">
+                            Sekolah Menengah Pertama (SMP)
+                          </div>
+                          <div className="flex items-center justify-center gap-2 pt-1">
+                            <span className="h-px w-16 bg-[#0b3d3f]/35" />
+                            <span className="w-1.5 h-1.5 rotate-45 bg-[#0b3d3f]" />
+                            <span className="w-2.5 h-2.5 rotate-45 border border-amber-700" />
+                            <span className="w-1.5 h-1.5 rotate-45 bg-[#0b3d3f]" />
+                            <span className="h-px w-16 bg-[#0b3d3f]/35" />
+                          </div>
+                        </div>
 
-                    {/* School Identity */}
-                    <div className="space-y-1 text-xs sm:text-sm text-slate-700">
-                      <div className="text-lg sm:text-xl font-bold text-teal-800 uppercase">
-                        {state.sekolah.nama}
-                      </div>
-                      <div className="font-semibold text-slate-800">
-                        NPSN: {state.sekolah.npsn}
-                      </div>
-                      <div className="text-xs max-w-md mx-auto text-slate-600">
-                        {state.sekolah.alamat}, {state.sekolah.kel}, Kec. {state.sekolah.kec}, Kab.{' '}
-                        {state.sekolah.kab} — {state.sekolah.prov}
-                      </div>
-                      <div className="text-xs font-semibold text-slate-700 pt-2">
-                        Kelas {state.sekolah.kelas} • Semester {state.sekolah.sem} • Tahun Ajaran {state.sekolah.ta}
+                        {/* Student Identification Box */}
+                        <div className="relative border-2 border-[#0b3d3f]/80 bg-white rounded-xl px-6 py-5 w-full max-w-md my-4 shadow-xs">
+                          <div className="text-slate-500 mb-1.5 font-sans uppercase tracking-[0.18em] text-[10px] font-bold">
+                            Nama Peserta Didik
+                          </div>
+                          <div className="text-base sm:text-lg font-extrabold text-slate-900 pb-2 border-b border-dashed border-slate-400 uppercase tracking-wide">
+                            {siswa.nama || '—'}
+                          </div>
+                          <div className="mt-2.5 flex items-center justify-center gap-4 text-xs text-slate-700 font-mono">
+                            <span>
+                              NISN: <strong className="text-slate-900">{siswa.nisn || '—'}</strong>
+                            </span>
+                            <span className="text-slate-300">|</span>
+                            <span>
+                              NIS: <strong className="text-slate-900">{siswa.nis || '—'}</strong>
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* School Identity Footer (Tanpa Kelas & Tahun Ajaran) */}
+                        <div className="w-full max-w-lg pt-3 border-t border-[#0b3d3f]/20 space-y-1.5 pb-1">
+                          <div className="text-lg sm:text-xl font-extrabold text-[#0b3d3f] uppercase tracking-wider">
+                            {state.sekolah.nama}
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold text-amber-800 tracking-wider font-mono">
+                            NPSN : {state.sekolah.npsn || '—'}
+                          </div>
+                          <div className="text-xs max-w-md mx-auto text-slate-600 leading-relaxed">
+                            {state.sekolah.alamat}, {state.sekolah.kel}, Kec. {state.sekolah.kec}, Kab.{' '}
+                            {state.sekolah.kab} — {state.sekolah.prov}
+                          </div>
+                          {kontakParts.length > 0 && (
+                            <div className="text-[11px] font-sans text-slate-500 pt-0.5">
+                              {kontakParts.join(' · ')}
+                            </div>
+                          )}
+                          <div className="pt-2 flex items-center justify-center gap-2 text-[10px] font-sans uppercase tracking-[0.2em] text-slate-500 font-semibold">
+                            <span>Kabupaten {state.sekolah.kab || 'Jayapura'}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>Provinsi {state.sekolah.prov || 'Papua'}</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </>
         )}
@@ -571,9 +674,9 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                     <th
                       key={m.kode}
                       title={m.nama}
-                      className="border border-slate-700 py-1.5 px-1 text-center font-mono w-9"
+                      className="border border-slate-700 py-1.5 px-1.5 text-center font-mono whitespace-nowrap min-w-[2.4rem]"
                     >
-                      {m.kode}
+                      {getMapelInisial(m)}
                     </th>
                   ))}
                   <th className="border border-slate-700 py-1.5 px-1.5 text-center w-12 bg-slate-200">
@@ -656,7 +759,7 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
             <div className="mt-3 text-[10px] text-slate-500 leading-normal flex flex-wrap gap-x-3">
               {state.mapel.map((m) => (
                 <span key={m.kode}>
-                  <strong>{m.kode}</strong>: {m.nama}
+                  <strong>{getMapelInisial(m)}</strong>: {m.nama}
                 </span>
               ))}
               <span>• S=Sakit, I=Izin, A=Tanpa Keterangan.</span>

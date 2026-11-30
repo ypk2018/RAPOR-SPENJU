@@ -24,7 +24,7 @@ export const PetunjukTab: React.FC = () => {
               <span>Data Sekolah &amp; Logo</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Lengkapi identitas sekolah, nama Kepala Sekolah &amp; Wali Kelas beserta NIP, kelas, semester, tahun ajaran, dan tempat tanggal pembagian rapor. Unggah logo sekolah di kartu logo agar otomatis tercetak pada Sampul Raport.
+              Lengkapi identitas sekolah, nama Kepala Sekolah &amp; Wali Kelas beserta NIP, kelas, semester, tahun ajaran, dan tempat tanggal pembagian rapor. Unggah <strong>Logo Sekolah</strong> (untuk header aplikasi, Sampul Raport, &amp; sisi kanan kop Raport) serta <strong>Logo Pemda</strong> (khusus sisi kiri kop lembar Raport Hasil Belajar).
             </p>
           </div>
 

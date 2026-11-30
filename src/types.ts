@@ -19,10 +19,12 @@ export interface Sekolah {
   ta: string;
   ttg: string;
   logo?: string;
+  logoPemda?: string;
 }
 
 export interface Mapel {
   kode: string;
+  inisial?: string;
   nama: string;
   tp: string[];
 }

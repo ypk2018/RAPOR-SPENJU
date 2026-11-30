@@ -1,5 +1,6 @@
 import React from 'react';
 import { Mapel } from '../types';
+import { getMapelInisial } from '../constants';
 import { BookOpen, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 
 interface MapelTPTabProps {
@@ -9,6 +10,7 @@ interface MapelTPTabProps {
   onAddMapel: () => void;
   onDeleteMapel: (kode: string) => void;
   onUpdateMapelNama: (kode: string, nama: string) => void;
+  onUpdateMapelInisial: (kode: string, inisial: string) => void;
   onUpdateTP: (kode: string, tpIndex: number, text: string) => void;
 }
 
@@ -19,6 +21,7 @@ export const MapelTPTab: React.FC<MapelTPTabProps> = ({
   onAddMapel,
   onDeleteMapel,
   onUpdateMapelNama,
+  onUpdateMapelInisial,
   onUpdateTP,
 }) => {
   const currentMapel = mapelList.find((m) => m.kode === selectedKode) || mapelList[0];
@@ -70,7 +73,7 @@ export const MapelTPTab: React.FC<MapelTPTabProps> = ({
                         isSelected ? 'bg-amber-300 text-teal-950' : 'bg-slate-200 text-slate-700'
                       }`}
                     >
-                      {m.kode}
+                      {getMapelInisial(m)}
                     </span>
                     {isSelected && <CheckCircle2 className="w-4 h-4 text-amber-300" />}
                   </div>
@@ -86,7 +89,7 @@ export const MapelTPTab: React.FC<MapelTPTabProps> = ({
           <div className="md:col-span-8 lg:col-span-9 bg-slate-50/50 rounded-xl border border-slate-200 p-4 sm:p-5">
             {currentMapel ? (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-slate-200">
                   <div className="flex-1">
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
                       Nama Mata Pelajaran ({currentMapel.kode})
@@ -96,6 +99,19 @@ export const MapelTPTab: React.FC<MapelTPTabProps> = ({
                       value={currentMapel.nama}
                       onChange={(e) => onUpdateMapelNama(currentMapel.kode, e.target.value)}
                       className="w-full px-3 py-2 text-sm sm:text-base font-bold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    />
+                  </div>
+                  <div className="w-full sm:w-36">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                      Inisial / Kode Leger
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={8}
+                      value={currentMapel.inisial ?? getMapelInisial(currentMapel)}
+                      onChange={(e) => onUpdateMapelInisial(currentMapel.kode, e.target.value)}
+                      placeholder={getMapelInisial({ ...currentMapel, inisial: '' })}
+                      className="w-full px-3 py-2 text-sm sm:text-base font-mono font-bold uppercase text-teal-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
                     />
                   </div>
                   {mapelList.length > 1 && (

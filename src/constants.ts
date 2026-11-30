@@ -45,11 +45,13 @@ export const DEFAULT_SEKOLAH: Sekolah = {
   ta: '2025/2026',
   ttg: 'Sentani, 13 Desember 2025',
   logo: '',
+  logoPemda: '',
 };
 
 export const DEFAULT_MAPEL: Mapel[] = [
   {
     kode: 'MP01',
+    inisial: 'PABP',
     nama: 'Pendidikan Agama dan Budi Pekerti',
     tp: [
       'memahami makna ajaran agama dan keyakinan dalam kehidupan sehari-hari',
@@ -61,6 +63,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP02',
+    inisial: 'PP',
     nama: 'Pendidikan Pancasila',
     tp: [
       'menganalisis kedudukan Pancasila sebagai dasar negara dan pandangan hidup',
@@ -72,6 +75,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP03',
+    inisial: 'BIND',
     nama: 'Bahasa Indonesia',
     tp: [
       'memahami isi dan unsur teks laporan, teks narasi, serta teks fiksi yang dibaca dan didengar',
@@ -83,6 +87,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP04',
+    inisial: 'MTK',
     nama: 'Matematika',
     tp: [
       'menyelesaikan masalah yang berkaitan dengan bilangan bulat dan bilangan pecahan',
@@ -94,6 +99,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP05',
+    inisial: 'IPA',
     nama: 'Ilmu Pengetahuan Alam',
     tp: [
       'melakukan pengukuran besaran dan mengklasifikasikan makhluk hidup',
@@ -105,6 +111,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP06',
+    inisial: 'IPS',
     nama: 'Ilmu Pengetahuan Sosial',
     tp: [
       'menganalisis kondisi geografis Indonesia dan pengaruhnya terhadap kehidupan',
@@ -116,6 +123,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP07',
+    inisial: 'BING',
     nama: 'Bahasa Inggris',
     tp: [
       'memahami ungkapan sapaan, perkenalan, dan interaksi sosial dalam bahasa Inggris',
@@ -127,6 +135,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP08',
+    inisial: 'PJOK',
     nama: 'PJOK',
     tp: [
       'mempraktikkan variasi gerak dasar permainan bola besar dan bola kecil',
@@ -138,6 +147,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP09',
+    inisial: 'SBDP',
     nama: 'Seni Budaya dan Prakarya',
     tp: [
       'mengidentifikasi unsur dan prinsip seni rupa, musik, teater, dan tari',
@@ -149,6 +159,7 @@ export const DEFAULT_MAPEL: Mapel[] = [
   },
   {
     kode: 'MP10',
+    inisial: 'TIK',
     nama: 'Teknologi Informasi dan Komunikasi (TIK)',
     tp: [
       'memahami konsep dasar perangkat keras, perangkat lunak, dan sistem komputer',
@@ -159,6 +170,66 @@ export const DEFAULT_MAPEL: Mapel[] = [
     ],
   },
 ];
+
+export function getMapelInisial(m: Pick<Mapel, 'kode' | 'nama' | 'inisial'>): string {
+  const custom = (m.inisial || '').trim();
+  if (custom) return custom.toUpperCase();
+
+  const nama = (m.nama || '').trim();
+  if (!nama) return m.kode;
+
+  const lower = nama.toLowerCase();
+  if (lower.includes('agama') && lower.includes('budi pekerti')) return 'PABP';
+  if (lower.includes('agama')) return 'PAI';
+  if (lower.includes('pancasila') && lower.includes('kewarganegaraan')) return 'PPKN';
+  if (lower.includes('pancasila')) return 'PP';
+  if (lower.includes('bahasa indonesia')) return 'BIND';
+  if (lower.includes('matematika')) return 'MTK';
+  if (lower.includes('ilmu pengetahuan alam')) return 'IPA';
+  if (lower.includes('ilmu pengetahuan sosial')) return 'IPS';
+  if (lower.includes('bahasa inggris')) return 'BING';
+  if (lower.includes('pjok') || lower.includes('jasmani')) return 'PJOK';
+  if (lower.includes('seni budaya') && lower.includes('prakarya')) return 'SBDP';
+  if (lower.includes('seni budaya')) return 'SBK';
+  if (lower.includes('prakarya')) return 'PKY';
+  if (lower.includes('teknologi informasi') || /\(tik\)/i.test(nama)) return 'TIK';
+  if (lower.includes('informatika')) return 'INF';
+  if (lower.includes('muatan lokal') || lower.includes('mulok')) return 'MLK';
+  if (lower.includes('bimbingan') && lower.includes('konseling')) return 'BK';
+  if (lower.includes('bahasa daerah')) return 'BDA';
+
+  const parenMatch = nama.match(/\(([A-Za-z0-9]{2,6})\)/);
+  if (parenMatch) return parenMatch[1].toUpperCase();
+
+  const stopWords = new Set([
+    'dan',
+    'atau',
+    'yang',
+    'di',
+    'ke',
+    'dari',
+    'untuk',
+    'dalam',
+    'pada',
+    'serta',
+  ]);
+  const words = nama
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w && !stopWords.has(w.toLowerCase()));
+
+  if (words.length >= 2) {
+    return words
+      .map((w) => w.charAt(0).toUpperCase())
+      .join('')
+      .slice(0, 5);
+  }
+  if (words.length === 1) {
+    return words[0].slice(0, 4).toUpperCase();
+  }
+  return m.kode;
+}
 
 export function blankState(): AppState {
   return {
@@ -193,28 +264,383 @@ export function hitungNA(nilaiArr?: string[]): number | null {
   return Math.round(v.reduce((s, x) => s + x, 0) / v.length);
 }
 
-export function hitungCapaian(tpList: string[], nilaiArr?: string[]): string {
-  if (!nilaiArr || !Array.isArray(nilaiArr) || !tpList || !tpList.length) return '';
-  const idx: number[] = [];
-  nilaiArr.forEach((x, i) => {
-    const s = String(x).trim();
-    if (s !== '' && !isNaN(Number(s)) && tpList[i]) {
-      idx.push(i);
+export type CapaianKategori = 'Sangat Baik' | 'Baik' | 'Cukup' | 'Perlu Bimbingan';
+
+export interface TPAnalysisItem {
+  index: number;
+  kodeTP: string;
+  deskripsiTP: string;
+  nilai: number;
+  kategori: CapaianKategori;
+  selisihRata: number;
+  peringkat: number;
+  keteranganPembeda: string;
+}
+
+export interface HalPentingItem {
+  kodes: string;
+  ringkas: string;
+}
+
+export interface HalPentingCapaian {
+  keunggulan: HalPentingItem | null;
+  penguasaanLain: HalPentingItem | null;
+  perluPenguatan: (HalPentingItem & { status: 'bimbingan' | 'penguatan' | 'optimal' }) | null;
+  belumDinilai: HalPentingItem | null;
+  catatanSingkat: string;
+}
+
+export interface CapaianAnalysis {
+  na: number | null;
+  kategoriUmum: CapaianKategori | '';
+  items: TPAnalysisItem[];
+  unggul: TPAnalysisItem[];
+  cakap: TPAnalysisItem[];
+  cukup: TPAnalysisItem[];
+  bimbingan: TPAnalysisItem[];
+  maxScore: number | null;
+  minScore: number | null;
+  selisihMinMax: number;
+  kesimpulan: string;
+  halPenting: HalPentingCapaian;
+  ringkasan: string;
+}
+
+export function getKategoriNilai(nilai: number): CapaianKategori {
+  if (nilai >= 85) return 'Sangat Baik';
+  if (nilai >= 75) return 'Baik';
+  if (nilai >= 70) return 'Cukup';
+  return 'Perlu Bimbingan';
+}
+
+function cleanTPText(tp: string): string {
+  return String(tp || '').trim().replace(/[.;]+$/, '');
+}
+
+function ringkasDeskripsiTP(tp: string): string {
+  let text = cleanTPText(tp);
+  if (!text) return '';
+  if (/^[A-Z][a-z]/.test(text)) {
+    text = text.charAt(0).toLowerCase() + text.slice(1);
+  }
+  if (text.length > 48) {
+    text = text
+      .replace(/\s+dalam kehidupan sehari-hari(\s+di lingkungan sekolah dan masyarakat)?/gi, '')
+      .replace(/\s+dalam kehidupan bermasyarakat,\s*berbangsa,\s*dan bernegara/gi, ' dalam kehidupan berbangsa')
+      .replace(/\s+yang berkaitan dengan\s+/gi, ' ')
+      .replace(/\s+yang dibaca dan didengar/gi, '')
+      .replace(/\s+secara individu maupun kelompok/gi, '')
+      .replace(/\s+sesuai tema serta media/gi, '')
+      .replace(/\s+untuk menyelesaikan masalah/gi, '')
+      .replace(/\s+dengan bahasa yang efektif dan santun/gi, '')
+      .replace(/\s+dengan bahasa yang tepat/gi, '')
+      .replace(/\s+dengan koordinasi yang baik/gi, '')
+      .replace(/\s+secara mandiri dan kreatif/gi, '')
+      .replace(/\s+secara aman,\s*etis,\s*dan produktif/gi, ' secara aman dan produktif')
+      .replace(/\s+dalam aktivitas olahraga/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .replace(/[,;]+$/, '');
+  }
+  return text;
+}
+
+function formatTPListClause(items: Array<{ deskripsiTP: string }>): string {
+  const parts = items.map((it) => ringkasDeskripsiTP(it.deskripsiTP)).filter(Boolean);
+  if (!parts.length) return '';
+  if (parts.length === 1) return parts[0];
+  if (parts.length === 2) return `${parts[0]} serta ${parts[1]}`;
+  return `${parts.slice(0, -1).join(', ')}, serta ${parts[parts.length - 1]}`;
+}
+
+function formatKodeList(items: Array<{ kodeTP: string }>): string {
+  const parts = items.map((it) => it.kodeTP);
+  if (!parts.length) return '';
+  if (parts.length === 1) return parts[0];
+  if (parts.length === 2) return `${parts[0]} dan ${parts[1]}`;
+  return `${parts.slice(0, -1).join(', ')}, dan ${parts[parts.length - 1]}`;
+}
+
+export function analisisCapaian(
+  tpList: string[],
+  nilaiArr?: string[],
+  namaSiswa?: string
+): CapaianAnalysis {
+  const empty: CapaianAnalysis = {
+    na: null,
+    kategoriUmum: '',
+    items: [],
+    unggul: [],
+    cakap: [],
+    cukup: [],
+    bimbingan: [],
+    maxScore: null,
+    minScore: null,
+    selisihMinMax: 0,
+    kesimpulan: '',
+    halPenting: {
+      keunggulan: null,
+      penguasaanLain: null,
+      perluPenguatan: null,
+      belumDinilai: null,
+      catatanSingkat: '',
+    },
+    ringkasan: '',
+  };
+
+  if (!nilaiArr || !Array.isArray(nilaiArr) || !tpList || !tpList.length) {
+    return empty;
+  }
+
+  const rawItems: Omit<TPAnalysisItem, 'selisihRata' | 'peringkat' | 'keteranganPembeda'>[] = [];
+  const unscoredItems: Array<{ kodeTP: string; deskripsiTP: string }> = [];
+
+  tpList.forEach((tpRaw, i) => {
+    const tpText = cleanTPText(tpRaw || '');
+    if (!tpText) return;
+    const s = String(nilaiArr[i] ?? '').trim();
+    if (s !== '' && !isNaN(Number(s))) {
+      const nilai = Number(s);
+      rawItems.push({
+        index: i,
+        kodeTP: `TP ${i + 1}`,
+        deskripsiTP: tpText,
+        nilai,
+        kategori: getKategoriNilai(nilai),
+      });
+    } else {
+      unscoredItems.push({
+        kodeTP: `TP ${i + 1}`,
+        deskripsiTP: tpText,
+      });
     }
   });
-  if (!idx.length) return '';
 
-  let mx = idx[0];
-  let mn = idx[0];
-  idx.forEach((i) => {
-    if (Number(nilaiArr[i]) > Number(nilaiArr[mx])) mx = i;
-    if (Number(nilaiArr[i]) < Number(nilaiArr[mn])) mn = i;
+  if (!rawItems.length) return empty;
+
+  const na = Math.round(rawItems.reduce((sum, it) => sum + it.nilai, 0) / rawItems.length);
+  const kategoriUmum = getKategoriNilai(na);
+
+  const sortedScores = rawItems.map((it) => it.nilai).sort((a, b) => b - a);
+  const maxScore = sortedScores[0];
+  const minScore = sortedScores[sortedScores.length - 1];
+  const selisihMinMax = maxScore - minScore;
+
+  const items: TPAnalysisItem[] = rawItems.map((it) => {
+    const selisihRata = it.nilai - na;
+    const peringkat = sortedScores.indexOf(it.nilai) + 1;
+    let keteranganPembeda = '';
+
+    if (rawItems.length === 1) {
+      keteranganPembeda = `Capaian Tunggal (${it.kategori})`;
+    } else if (maxScore === minScore) {
+      keteranganPembeda =
+        it.nilai < 70 ? 'Belum Tuntas (Merata)' : 'Merata / Konsisten';
+    } else if (it.nilai < 70 && it.nilai === minScore) {
+      keteranganPembeda = 'Terendah & Belum Tuntas';
+    } else if (it.nilai < 70) {
+      keteranganPembeda = 'Belum Tuntas (Perlu Bimbingan)';
+    } else if (it.nilai === maxScore) {
+      keteranganPembeda = 'Tertinggi / Paling Menonjol';
+    } else if (it.nilai === minScore) {
+      keteranganPembeda = 'Terendah (Perlu Penguatan)';
+    } else if (it.nilai > na) {
+      keteranganPembeda = 'Di Atas Rata-rata TP';
+    } else if (it.nilai === na) {
+      keteranganPembeda = 'Setara Rata-rata TP';
+    } else {
+      keteranganPembeda = 'Di Bawah Rata-rata TP';
+    }
+
+    return {
+      ...it,
+      selisihRata,
+      peringkat,
+      keteranganPembeda,
+    };
   });
 
-  if (mx === mn || Number(nilaiArr[mx]) === Number(nilaiArr[mn])) {
-    return `Ananda menunjukkan penguasaan yang baik dalam ${tpList[mx]}.`;
+  const byScoreDesc = (a: TPAnalysisItem, b: TPAnalysisItem) => b.nilai - a.nilai || a.index - b.index;
+  const byScoreAsc = (a: TPAnalysisItem, b: TPAnalysisItem) => a.nilai - b.nilai || a.index - b.index;
+
+  const unggul = items.filter((it) => it.kategori === 'Sangat Baik').sort(byScoreDesc);
+  const cakap = items.filter((it) => it.kategori === 'Baik').sort(byScoreDesc);
+  const cukup = items.filter((it) => it.kategori === 'Cukup').sort(byScoreDesc);
+  const bimbingan = items.filter((it) => it.kategori === 'Perlu Bimbingan').sort(byScoreAsc);
+
+  const belumDinilaiItem: HalPentingItem | null =
+    unscoredItems.length > 0
+      ? { kodes: formatKodeList(unscoredItems), ringkas: formatTPListClause(unscoredItems) }
+      : null;
+  const belumDinilaiClause =
+    unscoredItems.length > 0 ? `; serta belum dinilai dalam ${formatTPListClause(unscoredItems)}` : '';
+
+  const sebutan = namaSiswa && namaSiswa.trim() ? `Anak ${namaSiswa.trim()}` : 'Anak';
+  let kesimpulan = '';
+  let ringkasan = '';
+  let halPenting: HalPentingCapaian = {
+    keunggulan: null,
+    penguasaanLain: null,
+    perluPenguatan: null,
+    belumDinilai: belumDinilaiItem,
+    catatanSingkat: '',
+  };
+
+  if (items.length === 1) {
+    const only = items[0];
+    const onlyRingkas = ringkasDeskripsiTP(only.deskripsiTP);
+    kesimpulan = `Baru ${only.kodeTP} yang dinilai sehingga perbandingan antar-TP belum terbentuk; capaian saat ini berada pada kategori ${only.kategori}.`;
+
+    halPenting = {
+      keunggulan: only.nilai >= 70 ? { kodes: only.kodeTP, ringkas: onlyRingkas } : null,
+      penguasaanLain: null,
+      perluPenguatan:
+        only.nilai < 75
+          ? {
+              kodes: only.kodeTP,
+              ringkas: onlyRingkas,
+              status: only.nilai < 70 ? 'bimbingan' : 'penguatan',
+            }
+          : null,
+      belumDinilai: belumDinilaiItem,
+      catatanSingkat: `Baru ${only.kodeTP} dinilai (${only.kategori}).`,
+    };
+
+    if (only.kategori === 'Sangat Baik') {
+      ringkasan = `${sebutan} sangat menguasai dalam ${onlyRingkas}${belumDinilaiClause}.`;
+    } else if (only.kategori === 'Baik') {
+      ringkasan = `${sebutan} menguasai dengan baik dalam ${onlyRingkas}${belumDinilaiClause}.`;
+    } else if (only.kategori === 'Cukup') {
+      ringkasan = `${sebutan} cukup menguasai dalam ${onlyRingkas} dan perlu penguatan${belumDinilaiClause}.`;
+    } else {
+      ringkasan = `${sebutan} perlu bimbingan dalam ${onlyRingkas}${belumDinilaiClause}.`;
+    }
+  } else if (maxScore === minScore) {
+    kesimpulan = `Perolehan nilai pada seluruh TP (${formatKodeList(items)}) seragam dan konsisten dalam kategori ${kategoriUmum} tanpa selisih capaian antar-TP.`;
+
+    if (minScore < 70) {
+      halPenting = {
+        keunggulan: null,
+        penguasaanLain: null,
+        perluPenguatan: {
+          kodes: formatKodeList(items),
+          ringkas: formatTPListClause(items),
+          status: 'bimbingan',
+        },
+        belumDinilai: belumDinilaiItem,
+        catatanSingkat: `Seluruh TP dinilai (${formatKodeList(items)}) belum tuntas secara merata.`,
+      };
+      ringkasan = `${sebutan} perlu bimbingan menyeluruh pada ${formatTPListClause(items)}${belumDinilaiClause}.`;
+    } else {
+      halPenting = {
+        keunggulan: {
+          kodes: formatKodeList(items),
+          ringkas: formatTPListClause(items),
+        },
+        penguasaanLain: null,
+        perluPenguatan:
+          minScore < 75
+            ? {
+                kodes: formatKodeList(items),
+                ringkas: 'Perlu penguatan lanjutan agar meningkat dari kategori cukup.',
+                status: 'penguatan',
+              }
+            : null,
+        belumDinilai: belumDinilaiItem,
+        catatanSingkat: `Seluruh TP dinilai (${formatKodeList(items)}) merata pada kategori ${kategoriUmum}.`,
+      };
+      ringkasan = `${sebutan} menguasai secara merata dengan kategori ${kategoriUmum.toLowerCase()} pada ${formatTPListClause(items)}${belumDinilaiClause}.`;
+    }
+  } else {
+    const topTPs = items.filter((it) => it.nilai === maxScore);
+    const lowTPs = items.filter((it) => it.nilai === minScore);
+    const midTPs = items.filter((it) => it.nilai < maxScore && it.nilai > minScore).sort(byScoreDesc);
+
+    const midSolid = midTPs.filter((it) => it.nilai >= 70);
+    const midStrong = midSolid.filter((it) => it.nilai >= 75);
+    const midFair = midSolid.filter((it) => it.nilai >= 70 && it.nilai < 75);
+    const lowFocus = bimbingan.length > 0 ? bimbingan : lowTPs;
+
+    const clauses: string[] = [];
+    if (maxScore >= 85) {
+      clauses.push(`paling menonjol dalam ${formatTPListClause(topTPs)}`);
+    } else if (maxScore >= 75) {
+      clauses.push(`paling baik dalam ${formatTPListClause(topTPs)}`);
+    } else if (maxScore >= 70) {
+      clauses.push(`cukup baik dalam ${formatTPListClause(topTPs)}`);
+    } else {
+      clauses.push(`relatif lebih baik dalam ${formatTPListClause(topTPs)} meski tetap perlu bimbingan`);
+    }
+
+    if (midStrong.length) {
+      clauses.push(`menguasai ${formatTPListClause(midStrong)}`);
+    }
+    if (midFair.length) {
+      clauses.push(`cukup pada ${formatTPListClause(midFair)}`);
+    }
+
+    let lowClause = '';
+    if (bimbingan.length > 0) {
+      lowClause = `namun perlu bimbingan pada ${formatTPListClause(lowFocus)}`;
+    } else if (minScore < 75) {
+      lowClause = `serta perlu penguatan pada ${formatTPListClause(lowTPs)}`;
+    } else {
+      lowClause = `serta masih dapat dioptimalkan pada ${formatTPListClause(lowTPs)}`;
+    }
+
+    ringkasan = `${sebutan} ${clauses.join('; ')}; ${lowClause}${belumDinilaiClause}.`;
+
+    halPenting = {
+      keunggulan:
+        maxScore >= 70
+          ? { kodes: formatKodeList(topTPs), ringkas: formatTPListClause(topTPs) }
+          : null,
+      penguasaanLain:
+        midSolid.length > 0
+          ? { kodes: formatKodeList(midSolid), ringkas: formatTPListClause(midSolid) }
+          : null,
+      perluPenguatan: {
+        kodes: formatKodeList(lowFocus),
+        ringkas: formatTPListClause(lowFocus),
+        status: bimbingan.length > 0 ? 'bimbingan' : minScore < 75 ? 'penguatan' : 'optimal',
+      },
+      belumDinilai: belumDinilaiItem,
+      catatanSingkat:
+        bimbingan.length > 0
+          ? `${formatKodeList(topTPs)} unggul, ${formatKodeList(lowFocus)} perlu bimbingan (selisih ${selisihMinMax} poin).`
+          : selisihMinMax >= 10
+          ? `${formatKodeList(topTPs)} menonjol, ${formatKodeList(lowTPs)} perlu penguatan (selisih ${selisihMinMax} poin).`
+          : `Capaian relatif seimbang (selisih ${selisihMinMax} poin); ${formatKodeList(topTPs)} terbaik.`,
+    };
+
+    if (bimbingan.length > 0) {
+      kesimpulan = `Hasil perbandingan TP menunjukkan keunggulan pada ${formatKodeList(topTPs)} dan kelemahan utama pada ${formatKodeList(lowTPs)} (rentang selisih ${selisihMinMax} poin). Diperlukan pendampingan terarah agar seluruh TP mencapai ketuntasan.`;
+    } else if (selisihMinMax >= 10) {
+      kesimpulan = `Hasil perbandingan antar-TP menunjukkan variasi yang cukup jelas (selisih ${selisihMinMax} poin), dengan ${formatKodeList(topTPs)} sebagai capaian paling menonjol dan ${formatKodeList(lowTPs)} sebagai bagian yang paling perlu penguatan.`;
+    } else {
+      kesimpulan = `Perbandingan antar-TP menunjukkan hasil yang relatif seimbang (selisih ${selisihMinMax} poin) dalam kategori ${kategoriUmum}, dengan keunggulan terbaik pada ${formatKodeList(topTPs)} dibanding ${formatKodeList(lowTPs)}.`;
+    }
   }
-  return `Ananda menunjukkan penguasaan yang sangat baik dalam ${tpList[mx]}, namun perlu peningkatan dalam ${tpList[mn]}.`;
+
+  return {
+    na,
+    kategoriUmum,
+    items,
+    unggul,
+    cakap,
+    cukup,
+    bimbingan,
+    maxScore,
+    minScore,
+    selisihMinMax,
+    kesimpulan,
+    halPenting,
+    ringkasan,
+  };
+}
+
+export function hitungCapaian(tpList: string[], nilaiArr?: string[], namaSiswa?: string): string {
+  return analisisCapaian(tpList, nilaiArr, namaSiswa).ringkasan;
 }
 
 export function getCatatanAuto(

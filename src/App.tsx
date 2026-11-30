@@ -306,6 +306,24 @@ export default function App() {
     }
   };
 
+  const handleUploadLogoPemda = (dataUrl: string) => {
+    setState((prev) => ({
+      ...prev,
+      sekolah: { ...prev.sekolah, logoPemda: dataUrl },
+    }));
+    showToast('🏛️ Logo Pemda diperbarui.');
+  };
+
+  const handleRemoveLogoPemda = () => {
+    if (window.confirm('Hapus logo Pemda?')) {
+      setState((prev) => ({
+        ...prev,
+        sekolah: { ...prev.sekolah, logoPemda: '' },
+      }));
+      showToast('Logo Pemda telah dihapus.');
+    }
+  };
+
   // Students updates
   const handleAddSiswa = () => {
     const newSiswa: Siswa = {
@@ -513,6 +531,15 @@ export default function App() {
     }));
   };
 
+  const handleUpdateMapelInisial = (kode: string, inisial: string) => {
+    setState((prev) => ({
+      ...prev,
+      mapel: prev.mapel.map((m) =>
+        m.kode === kode ? { ...m, inisial: inisial.toUpperCase() } : m
+      ),
+    }));
+  };
+
   const handleUpdateTP = (kode: string, tpIndex: number, text: string) => {
     setState((prev) => ({
       ...prev,
@@ -657,6 +684,8 @@ export default function App() {
             onUpdateSekolah={handleUpdateSekolah}
             onUploadLogo={handleUploadLogo}
             onRemoveLogo={handleRemoveLogo}
+            onUploadLogoPemda={handleUploadLogoPemda}
+            onRemoveLogoPemda={handleRemoveLogoPemda}
           />
         )}
 
@@ -680,6 +709,7 @@ export default function App() {
             onAddMapel={handleAddMapel}
             onDeleteMapel={handleDeleteMapel}
             onUpdateMapelNama={handleUpdateMapelNama}
+            onUpdateMapelInisial={handleUpdateMapelInisial}
             onUpdateTP={handleUpdateTP}
           />
         )}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Siswa, Mapel, HadirItem, LeggerRow } from '../types';
-import { hitungNA } from '../constants';
+import { hitungNA, getMapelInisial } from '../constants';
 import { TableProperties, RefreshCw, Printer } from 'lucide-react';
 
 interface LeggerTabProps {
@@ -89,9 +89,9 @@ export const LeggerTab: React.FC<LeggerTabProps> = ({
                     <th
                       key={m.kode}
                       title={m.nama}
-                      className="py-2.5 px-1.5 text-center font-mono w-11"
+                      className="py-2.5 px-2 text-center font-mono whitespace-nowrap min-w-[3rem]"
                     >
-                      {m.kode}
+                      {getMapelInisial(m)}
                     </th>
                   ))}
                   <th className="py-2.5 px-2 text-center w-14 bg-teal-900">Jml</th>
@@ -158,7 +158,7 @@ export const LeggerTab: React.FC<LeggerTabProps> = ({
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {mapelList.map((m) => (
               <span key={m.kode}>
-                <strong className="font-mono text-teal-800">{m.kode}</strong> = {m.nama}
+                <strong className="font-mono text-teal-800">{getMapelInisial(m)}</strong> = {m.nama}
               </span>
             ))}
           </div>
