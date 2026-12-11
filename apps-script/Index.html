@@ -310,6 +310,7 @@
         hadir: {},
         p5: {},
         fieldTrip: {},
+        kokurikuler: {},
         ui: {
           tab: 'dashboard',
           amode: 'siswa',
@@ -336,6 +337,7 @@
         hadir: raw.hadir && typeof raw.hadir === 'object' ? raw.hadir : {},
         p5: raw.p5 && typeof raw.p5 === 'object' ? raw.p5 : {},
         fieldTrip: raw.fieldTrip && typeof raw.fieldTrip === 'object' ? raw.fieldTrip : {},
+        kokurikuler: raw.kokurikuler && typeof raw.kokurikuler === 'object' ? raw.kokurikuler : {},
         ui: Object.assign({}, b.ui, raw.ui || {})
       };
     }
@@ -353,6 +355,7 @@
 
     var sheetUrl = '';
     var showCsvBox = false;
+    var kokurSemView = null;
     var saveTimer = null;
     var toastTimer = null;
 
@@ -777,10 +780,243 @@
       return analisisCapaian(tpList, nilaiArr, namaSiswa).ringkasan;
     }
 
+    function hasP5Content(item) {
+      if (!item) return false;
+      return Boolean(
+        String(item.projek || '').trim() ||
+        String(item.desk || '').trim() ||
+        String(item.pred || '').trim()
+      );
+    }
+
+    function hasFieldTripContent(item) {
+      if (!item) return false;
+      return Boolean(
+        String(item.kegiatan || '').trim() ||
+        String(item.lokasi || '').trim() ||
+        String(item.desk || '').trim() ||
+        String(item.pred || '').trim()
+      );
+    }
+
+    function hasCustomKokurikulerContent(item) {
+      if (!item) return false;
+      return Boolean(
+        String(item.nama || '').trim() ||
+        String(item.kegiatan || '').trim() ||
+        String(item.lokasi || '').trim() ||
+        String(item.desk || '').trim() ||
+        String(item.pred || '').trim()
+      );
+    }
+
+    function defaultKokurikulerConfig(p5Ganjil, ftGanjil) {
+      var p5Ada = hasP5Content(p5Ganjil);
+      var ftAda = hasFieldTripContent(ftGanjil);
+      return {
+        ganjil: {
+          p5Aktif: p5Ada,
+          fieldTripAktif: ftAda,
+          tambahanAktif: false,
+          tambahan: []
+        },
+        genap: {
+          p5Aktif: p5Ada,
+          p5SamaGanjil: p5Ada,
+          p5: { projek: '', desk: '', pred: '' },
+          fieldTripAktif: ftAda,
+          fieldTripSamaGanjil: ftAda,
+          fieldTrip: { kegiatan: '', lokasi: '', desk: '', pred: '' },
+          tambahanAktif: false,
+          tambahan: []
+        }
+      };
+    }
+
+    function normalizeKokurikulerConfig(raw, p5Ganjil, ftGanjil) {
+      var def = defaultKokurikulerConfig(p5Ganjil, ftGanjil);
+      if (!raw || typeof raw !== 'object') return def;
+
+      var ganjil = raw.ganjil || {};
+      var genap = raw.genap || {};
+      var ganjilTambahan = Array.isArray(ganjil.tambahan) ? ganjil.tambahan : [];
+      var ganjilP5Aktif = typeof ganjil.p5Aktif === 'boolean' ? ganjil.p5Aktif : def.ganjil.p5Aktif;
+      var ganjilFTAktif = typeof ganjil.fieldTripAktif === 'boolean' ? ganjil.fieldTripAktif : def.ganjil.fieldTripAktif;
+      var ganjilTambahanAktif = typeof ganjil.tambahanAktif === 'boolean'
+        ? ganjil.tambahanAktif
+        : ganjilTambahan.some(hasCustomKokurikulerContent);
+
+      var genapP5Data = {
+        projek: (genap.p5 && genap.p5.projek) || '',
+        desk: (genap.p5 && genap.p5.desk) || '',
+        pred: (genap.p5 && genap.p5.pred) || ''
+      };
+      var genapFTData = {
+        kegiatan: (genap.fieldTrip && genap.fieldTrip.kegiatan) || '',
+        lokasi: (genap.fieldTrip && genap.fieldTrip.lokasi) || '',
+        desk: (genap.fieldTrip && genap.fieldTrip.desk) || '',
+        pred: (genap.fieldTrip && genap.fieldTrip.pred) || ''
+      };
+      var genapTambahan = Array.isArray(genap.tambahan) ? genap.tambahan : [];
+
+      var genapP5Sama = typeof genap.p5SamaGanjil === 'boolean'
+        ? genap.p5SamaGanjil
+        : (ganjilP5Aktif && hasP5Content(p5Ganjil));
+      var genapFTSama = typeof genap.fieldTripSamaGanjil === 'boolean'
+        ? genap.fieldTripSamaGanjil
+        : (ganjilFTAktif && hasFieldTripContent(ftGanjil));
+
+      var genapP5Aktif = typeof genap.p5Aktif === 'boolean'
+        ? genap.p5Aktif
+        : (genapP5Sama ? (ganjilP5Aktif && hasP5Content(p5Ganjil)) : hasP5Content(genapP5Data));
+
+      var genapFTAktif = typeof genap.fieldTripAktif === 'boolean'
+        ? genap.fieldTripAktif
+        : (genapFTSama ? (ganjilFTAktif && hasFieldTripContent(ftGanjil)) : hasFieldTripContent(genapFTData));
+
+      var genapTambahanAktif = typeof genap.tambahanAktif === 'boolean'
+        ? genap.tambahanAktif
+        : genapTambahan.some(hasCustomKokurikulerContent);
+
+      return {
+        ganjil: {
+          p5Aktif: ganjilP5Aktif,
+          fieldTripAktif: ganjilFTAktif,
+          tambahanAktif: ganjilTambahanAktif,
+          tambahan: ganjilTambahan
+        },
+        genap: {
+          p5Aktif: genapP5Aktif,
+          p5SamaGanjil: genapP5Sama,
+          p5: genapP5Data,
+          fieldTripAktif: genapFTAktif,
+          fieldTripSamaGanjil: genapFTSama,
+          fieldTrip: genapFTData,
+          tambahanAktif: genapTambahanAktif,
+          tambahan: genapTambahan
+        }
+      };
+    }
+
+    function resolveKokurikulerRapor(nis, semester) {
+      var isGenap = semester === 'Genap';
+      var p5Ganjil = (appState.p5 && appState.p5[nis]) || { projek: '', desk: '', pred: '' };
+      var ftGanjil = (appState.fieldTrip && appState.fieldTrip[nis]) || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+      var rawCfg = appState.kokurikuler ? appState.kokurikuler[nis] : null;
+      var cfg = normalizeKokurikulerConfig(rawCfg, p5Ganjil, ftGanjil);
+
+      var entries = [];
+      var nomor = 1;
+
+      if (!isGenap) {
+        if (cfg.ganjil.p5Aktif) {
+          entries.push({
+            key: 'p5',
+            nomor: nomor++,
+            shortLabel: 'P5',
+            jenis: 'Projek Penguatan Profil Pelajar Pancasila (P5)',
+            subLabel: 'Projek',
+            judul: p5Ganjil.projek || '',
+            desk: p5Ganjil.desk || '',
+            pred: p5Ganjil.pred || ''
+          });
+        }
+        if (cfg.ganjil.fieldTripAktif) {
+          entries.push({
+            key: 'fieldTrip',
+            nomor: nomor++,
+            shortLabel: 'Field Trip',
+            jenis: 'Field Trip',
+            subLabel: 'Kegiatan',
+            judul: ftGanjil.kegiatan || '',
+            lokasi: ftGanjil.lokasi || '',
+            desk: ftGanjil.desk || '',
+            pred: ftGanjil.pred || ''
+          });
+        }
+        if (cfg.ganjil.tambahanAktif) {
+          cfg.ganjil.tambahan.forEach(function (item, idx) {
+            entries.push({
+              key: item.id || ('custom-ganjil-' + idx),
+              nomor: nomor++,
+              shortLabel: (item.nama && item.nama.trim()) || ('Kokurikuler ' + (nomor - 1)),
+              jenis: (item.nama && item.nama.trim()) || 'Kokurikuler Tambahan',
+              subLabel: 'Kegiatan',
+              judul: item.kegiatan || '',
+              lokasi: item.lokasi || '',
+              desk: item.desk || '',
+              pred: item.pred || ''
+            });
+          });
+        }
+      } else {
+        if (cfg.genap.p5Aktif) {
+          var p5Src = cfg.genap.p5SamaGanjil ? p5Ganjil : cfg.genap.p5;
+          entries.push({
+            key: 'p5',
+            nomor: nomor++,
+            shortLabel: 'P5',
+            jenis: 'Projek Penguatan Profil Pelajar Pancasila (P5)',
+            subLabel: 'Projek',
+            judul: p5Src.projek || '',
+            desk: p5Src.desk || '',
+            pred: p5Src.pred || ''
+          });
+        }
+        if (cfg.genap.fieldTripAktif) {
+          var ftSrc = cfg.genap.fieldTripSamaGanjil ? ftGanjil : cfg.genap.fieldTrip;
+          entries.push({
+            key: 'fieldTrip',
+            nomor: nomor++,
+            shortLabel: 'Field Trip',
+            jenis: 'Field Trip',
+            subLabel: 'Kegiatan',
+            judul: ftSrc.kegiatan || '',
+            lokasi: ftSrc.lokasi || '',
+            desk: ftSrc.desk || '',
+            pred: ftSrc.pred || ''
+          });
+        }
+        if (cfg.ganjil.tambahanAktif) {
+          cfg.ganjil.tambahan.forEach(function (item, idx) {
+            var aktifGenap = item.aktifGenap !== undefined ? item.aktifGenap : false;
+            if (!aktifGenap) return;
+            var samaGanjil = item.samaDenganGanjil !== undefined ? item.samaDenganGanjil : true;
+            var src = (samaGanjil || !item.genapOverride) ? item : item.genapOverride;
+            entries.push({
+              key: item.id || ('custom-carry-' + idx),
+              nomor: nomor++,
+              shortLabel: (src.nama && src.nama.trim()) || (item.nama && item.nama.trim()) || ('Kokurikuler ' + (nomor - 1)),
+              jenis: (src.nama && src.nama.trim()) || (item.nama && item.nama.trim()) || 'Kokurikuler Lanjutan',
+              subLabel: 'Kegiatan',
+              judul: src.kegiatan || '',
+              lokasi: src.lokasi || '',
+              desk: src.desk || '',
+              pred: src.pred || ''
+            });
+          });
+        }
+        if (cfg.genap.tambahanAktif) {
+          cfg.genap.tambahan.forEach(function (item, idx) {
+            entries.push({
+              key: item.id || ('custom-genap-' + idx),
+              nomor: nomor++,
+              shortLabel: (item.nama && item.nama.trim()) || ('Kokurikuler Baru ' + (idx + 1)),
+              jenis: (item.nama && item.nama.trim()) || 'Kokurikuler Tambahan',
+              subLabel: 'Kegiatan',
+              judul: item.kegiatan || '',
+              lokasi: item.lokasi || '',
+              desk: item.desk || '',
+              pred: item.pred || ''
+            });
+          });
+        }
+      }
+      return entries;
+    }
+
     function getCatatanAuto(nis) {
       var hd = appState.hadir[nis] || { s: '', i: '', a: '', kep: '' };
-      var p5 = appState.p5[nis] || { pred: '' };
-      var ft = (appState.fieldTrip && appState.fieldTrip[nis]) || { pred: '' };
       var isGenap = appState.sekolah.sem === 'Genap';
       var parts = [];
       var sum = 0, cnt = 0;
@@ -826,12 +1062,18 @@
         }
       }
 
-      if (p5.pred && ft.pred) {
-        parts.push('Pada kegiatan kokurikuler, Ananda meraih predikat "' + p5.pred + '" pada P5 serta "' + ft.pred + '" pada Field Trip.');
-      } else if (p5.pred) {
-        parts.push('Pada kegiatan kokurikuler (P5), Ananda meraih predikat "' + p5.pred + '".');
-      } else if (ft.pred) {
-        parts.push('Pada kegiatan kokurikuler (Field Trip), Ananda meraih predikat "' + ft.pred + '".');
+      var activeKokur = resolveKokurikulerRapor(nis, isGenap ? 'Genap' : 'Ganjil').filter(function (it) {
+        return Boolean(it.pred);
+      });
+      if (activeKokur.length === 1) {
+        parts.push('Pada kegiatan kokurikuler (' + activeKokur[0].shortLabel + '), Ananda meraih predikat "' + activeKokur[0].pred + '".');
+      } else if (activeKokur.length > 1) {
+        var listStr = activeKokur.map(function (item, idx) {
+          return idx === activeKokur.length - 1
+            ? 'serta "' + item.pred + '" pada ' + item.shortLabel
+            : '"' + item.pred + '" pada ' + item.shortLabel;
+        }).join(activeKokur.length === 2 ? ' ' : ', ');
+        parts.push('Pada kegiatan kokurikuler, Ananda meraih predikat ' + listStr + '.');
       }
 
       if (isGenap) {
@@ -1711,73 +1953,235 @@
       );
     }
 
-    // 8. KOKURIKULER (1. P5 & 2. FIELD TRIP)
+    // 8. KOKURIKULER PER SEMESTER (1. P5, 2. FIELD TRIP & TAMBAHAN)
+    function predikatSelectOptionsHtml(selectedVal) {
+      return (
+        '<option value="">— Belum ada predikat —</option>' +
+        ['Kurang', 'Cukup', 'Baik', 'Sangat Baik'].map(function (p) {
+          return '<option value="' + p + '"' + (selectedVal === p ? ' selected' : '') + '>' + p + '</option>';
+        }).join('')
+      );
+    }
+
     function renderP5() {
+      var activeRaporSem = appState.sekolah.sem === 'Genap' ? 'Genap' : 'Ganjil';
+      var semView = kokurSemView || activeRaporSem;
       var cur = appState.siswa.find(function (s) { return s.nis === appState.ui.p5nis; }) || appState.siswa[0];
-      var body = '<div class="p-6 text-center text-slate-400 bg-slate-50 rounded-xl">Pilih siswa terlebih dahulu.</div>';
+      var body = '<div class="p-6 text-center text-slate-400 bg-slate-50 rounded-xl">Pilih siswa terlebih dahulu untuk mengisi data kegiatan kokurikuler.</div>';
 
       if (cur) {
-        var item = appState.p5[cur.nis] || { projek: '', desk: '', pred: '' };
-        var ft = (appState.fieldTrip && appState.fieldTrip[cur.nis]) || { kegiatan: '', lokasi: '', desk: '', pred: '' };
-        body =
-          '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">' +
-            '<div class="space-y-4 p-4 rounded-xl bg-slate-50 border border-slate-200">' +
-              '<div class="pb-2 border-b border-slate-200">' +
-                '<h3 class="text-sm font-bold text-[#0b3d3f]">🧭 1. Projek Penguatan Profil Pelajar Pancasila (P5)</h3>' +
-              '</div>' +
-              '<div>' +
-                '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Judul / Tema Projek (P5)</label>' +
-                '<input type="text" value="' + esc(item.projek) + '" oninput="updateP5(\'' + esc(cur.nis) + '\', \'projek\', this.value)" placeholder="Contoh: Kewirausahaan – Produk Olahan Sagu..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />' +
-              '</div>' +
-              '<div>' +
-                '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian P5</label>' +
-                '<textarea rows="3" oninput="updateP5(\'' + esc(cur.nis) + '\', \'desk\', this.value)" placeholder="Deskripsikan perkembangan karakter profil pelajar Pancasila..." class="w-full p-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg">' + esc(item.desk) + '</textarea>' +
-              '</div>' +
-              '<div>' +
-                '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat P5</label>' +
-                '<select onchange="updateP5(\'' + esc(cur.nis) + '\', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-white">' +
-                  '<option value="">— Belum ada predikat —</option>' +
-                  ['Kurang', 'Cukup', 'Baik', 'Sangat Baik'].map(function (p) {
-                    return '<option value="' + p + '"' + (item.pred === p ? ' selected' : '') + '>' + p + '</option>';
-                  }).join('') +
-                '</select>' +
-              '</div>' +
-            '</div>' +
+        var nis = cur.nis;
+        var p5Ganjil = (appState.p5 && appState.p5[nis]) || { projek: '', desk: '', pred: '' };
+        var ftGanjil = (appState.fieldTrip && appState.fieldTrip[nis]) || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+        var cfg = normalizeKokurikulerConfig(appState.kokurikuler ? appState.kokurikuler[nis] : null, p5Ganjil, ftGanjil);
 
-            '<div class="space-y-4 p-4 rounded-xl bg-slate-50 border border-slate-200">' +
-              '<div class="pb-2 border-b border-slate-200">' +
-                '<h3 class="text-sm font-bold text-[#0b3d3f]">📍 2. Field Trip (Pembelajaran Lapangan)</h3>' +
+        if (semView === 'Ganjil') {
+          var ganjilCustomHtml = cfg.ganjil.tambahanAktif
+            ? '<div class="space-y-4">' +
+                cfg.ganjil.tambahan.map(function (item, idx) {
+                  return (
+                    '<div class="p-4 rounded-lg bg-white border border-slate-200 space-y-3">' +
+                      '<div class="flex items-center justify-between pb-2 border-b border-slate-100">' +
+                        '<span class="text-xs font-bold text-teal-800 uppercase tracking-wider">Kokurikuler Tambahan #' + (idx + 1) + '</span>' +
+                        '<button type="button" onclick="removeKokurCustomItem(\'' + esc(nis) + '\', \'ganjil\', ' + idx + ')" class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer">🗑️ Hapus</button>' +
+                      '</div>' +
+                      '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Nama Kokurikuler</label><input type="text" value="' + esc(item.nama) + '" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'ganjil\', ' + idx + ', \'nama\', this.value)" placeholder="Contoh: Kemah Karakter..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg" /></div>' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Judul / Tema Kegiatan</label><input type="text" value="' + esc(item.kegiatan) + '" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'ganjil\', ' + idx + ', \'kegiatan\', this.value)" placeholder="Contoh: Penelitian Sederhana..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg" /></div>' +
+                      '</div>' +
+                      '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Lokasi (Opsional)</label><input type="text" value="' + esc(item.lokasi) + '" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'ganjil\', ' + idx + ', \'lokasi\', this.value)" placeholder="Contoh: Lingkungan Sekolah..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg" /></div>' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat</label><select onchange="updateKokurCustomItem(\'' + esc(nis) + '\', \'ganjil\', ' + idx + ', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-slate-50">' + predikatSelectOptionsHtml(item.pred) + '</select></div>' +
+                      '</div>' +
+                      '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian</label><textarea rows="2" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'ganjil\', ' + idx + ', \'desk\', this.value)" placeholder="Tuliskan capaian kompetensi siswa..." class="w-full p-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg">' + esc(item.desk) + '</textarea></div>' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>'
+            : '';
+
+          body =
+            '<div class="space-y-5">' +
+              '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">' +
+                '<div class="space-y-4 p-4 rounded-xl border transition ' + (cfg.ganjil.p5Aktif ? 'bg-slate-50 border-teal-300' : 'bg-slate-50/50 border-slate-200 opacity-85') + '">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">' +
+                    '<h3 class="text-sm font-bold text-[#0b3d3f]">🧭 1. P5 (Semester Ganjil)</h3>' +
+                    '<label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer ' + (cfg.ganjil.p5Aktif ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-slate-300 text-slate-500') + '">' +
+                      '<input type="checkbox" ' + (cfg.ganjil.p5Aktif ? 'checked ' : '') + 'onchange="toggleKokurGanjilFlag(\'' + esc(nis) + '\', \'p5Aktif\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                      '<span>' + (cfg.ganjil.p5Aktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)') + '</span>' +
+                    '</label>' +
+                  '</div>' +
+                  (cfg.ganjil.p5Aktif
+                    ? '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Judul / Tema Projek (P5)</label><input type="text" value="' + esc(p5Ganjil.projek) + '" oninput="updateP5(\'' + esc(nis) + '\', \'projek\', this.value)" placeholder="Contoh: Kewirausahaan – Produk Olahan Sagu..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
+                      '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian P5</label><textarea rows="3" oninput="updateP5(\'' + esc(nis) + '\', \'desk\', this.value)" placeholder="Deskripsikan perkembangan karakter profil pelajar Pancasila..." class="w-full p-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg">' + esc(p5Ganjil.desk) + '</textarea></div>' +
+                      '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat P5</label><select onchange="updateP5(\'' + esc(nis) + '\', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-white">' + predikatSelectOptionsHtml(p5Ganjil.pred) + '</select></div>'
+                    : '<p class="text-xs text-slate-500 italic py-4">Centang mati / tidak tercentang — kegiatan P5 tidak ada dan tidak ditampilkan di rapor Semester Ganjil.</p>') +
+                '</div>' +
+
+                '<div class="space-y-4 p-4 rounded-xl border transition ' + (cfg.ganjil.fieldTripAktif ? 'bg-slate-50 border-teal-300' : 'bg-slate-50/50 border-slate-200 opacity-85') + '">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">' +
+                    '<h3 class="text-sm font-bold text-[#0b3d3f]">📍 2. Field Trip (Semester Ganjil)</h3>' +
+                    '<label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer ' + (cfg.ganjil.fieldTripAktif ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-slate-300 text-slate-500') + '">' +
+                      '<input type="checkbox" ' + (cfg.ganjil.fieldTripAktif ? 'checked ' : '') + 'onchange="toggleKokurGanjilFlag(\'' + esc(nis) + '\', \'fieldTripAktif\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                      '<span>' + (cfg.ganjil.fieldTripAktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)') + '</span>' +
+                    '</label>' +
+                  '</div>' +
+                  (cfg.ganjil.fieldTripAktif
+                    ? '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Tema / Kegiatan Field Trip</label><input type="text" value="' + esc(ftGanjil.kegiatan) + '" oninput="updateFieldTrip(\'' + esc(nis) + '\', \'kegiatan\', this.value)" placeholder="Contoh: Observasi Ekosistem & Budaya Lokal Papua..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
+                      '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Lokasi / Tujuan Kunjungan</label><input type="text" value="' + esc(ftGanjil.lokasi) + '" oninput="updateFieldTrip(\'' + esc(nis) + '\', \'lokasi\', this.value)" placeholder="Contoh: Danau Sentani & Museum Loka Budaya Waena..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
+                      '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian Field Trip</label><textarea rows="3" oninput="updateFieldTrip(\'' + esc(nis) + '\', \'desk\', this.value)" placeholder="Deskripsikan keaktifan observasi lapangan dan laporan kegiatan..." class="w-full p-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg">' + esc(ftGanjil.desk) + '</textarea></div>' +
+                      '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat Field Trip</label><select onchange="updateFieldTrip(\'' + esc(nis) + '\', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-white">' + predikatSelectOptionsHtml(ftGanjil.pred) + '</select></div>'
+                    : '<p class="text-xs text-slate-500 italic py-4">Centang mati / tidak tercentang — kegiatan Field Trip tidak ada dan tidak ditampilkan di rapor Semester Ganjil.</p>') +
+                '</div>' +
               '</div>' +
-              '<div>' +
-                '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Tema / Kegiatan Field Trip</label>' +
-                '<input type="text" value="' + esc(ft.kegiatan) + '" oninput="updateFieldTrip(\'' + esc(cur.nis) + '\', \'kegiatan\', this.value)" placeholder="Contoh: Observasi Ekosistem & Budaya Lokal Papua..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />' +
+
+              '<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">' +
+                '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                  '<label class="inline-flex items-center gap-2 text-sm font-bold text-[#0b3d3f] cursor-pointer">' +
+                    '<input type="checkbox" ' + (cfg.ganjil.tambahanAktif ? 'checked ' : '') + 'onchange="toggleKokurGanjilFlag(\'' + esc(nis) + '\', \'tambahanAktif\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                    '<span>Ada Tambahan Kokurikuler Baru (Semester Ganjil)</span>' +
+                    '<span class="text-[11px] font-semibold px-2 py-0.5 rounded border ' + (cfg.ganjil.tambahanAktif ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-slate-300 text-slate-500') + '">' + (cfg.ganjil.tambahanAktif ? 'Aktif' : 'Mati') + '</span>' +
+                  '</label>' +
+                  (cfg.ganjil.tambahanAktif ? '<button type="button" onclick="addKokurCustomItem(\'' + esc(nis) + '\', \'ganjil\')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer">+ Tambah Kokurikuler</button>' : '') +
+                '</div>' +
+                ganjilCustomHtml +
               '</div>' +
-              '<div>' +
-                '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Lokasi / Tujuan Kunjungan</label>' +
-                '<input type="text" value="' + esc(ft.lokasi) + '" oninput="updateFieldTrip(\'' + esc(cur.nis) + '\', \'lokasi\', this.value)" placeholder="Contoh: Danau Sentani & Museum Loka Budaya Waena..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" />' +
+            '</div>';
+        } else {
+          var genapP5Body = !cfg.genap.p5Aktif
+            ? '<p class="text-xs text-slate-500 italic py-4">Centang mati / tidak tercentang — P5 tidak ada dan tidak ditampilkan pada rapor Semester Genap.</p>'
+            : '<label class="flex items-center gap-2 p-2.5 rounded-lg border text-xs font-semibold cursor-pointer ' + (cfg.genap.p5SamaGanjil ? 'bg-teal-50 border-teal-200 text-teal-900' : 'bg-white border-slate-200 text-slate-600') + '">' +
+                '<input type="checkbox" ' + (cfg.genap.p5SamaGanjil ? 'checked ' : '') + 'onchange="toggleKokurGenapFlag(\'' + esc(nis) + '\', \'p5SamaGanjil\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                '<span>Lanjutkan / Sama dengan Semester Ganjil (Semester 1)</span>' +
+              '</label>' +
+              (cfg.genap.p5SamaGanjil
+                ? '<div class="p-3 rounded-lg bg-white border border-dashed border-slate-300 text-xs space-y-1.5 text-slate-700">' +
+                    '<div class="font-bold text-teal-800">Mengikuti Data Semester Ganjil:</div>' +
+                    '<div><span class="font-semibold">Projek:</span> ' + esc(p5Ganjil.projek || '—') + '</div>' +
+                    '<div><span class="font-semibold">Capaian:</span> ' + esc(p5Ganjil.desk || '—') + '</div>' +
+                    '<div><span class="font-semibold">Predikat:</span> <strong>' + esc(p5Ganjil.pred || '—') + '</strong></div>' +
+                    '<div class="text-[11px] text-slate-400 pt-1">Matikan centang di atas jika kegiatan atau nilai P5 Semester Genap berbeda.</div>' +
+                  '</div>'
+                : '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Judul / Tema Projek P5 (Semester Genap)</label><input type="text" value="' + esc(cfg.genap.p5.projek) + '" oninput="updateGenapP5(\'' + esc(nis) + '\', \'projek\', this.value)" placeholder="Contoh: Bangunlah Jiwa dan Raganya..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
+                  '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian P5 (Semester Genap)</label><textarea rows="3" oninput="updateGenapP5(\'' + esc(nis) + '\', \'desk\', this.value)" placeholder="Deskripsikan capaian P5 Semester Genap..." class="w-full p-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg">' + esc(cfg.genap.p5.desk) + '</textarea></div>' +
+                  '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat P5 (Semester Genap)</label><select onchange="updateGenapP5(\'' + esc(nis) + '\', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-white">' + predikatSelectOptionsHtml(cfg.genap.p5.pred) + '</select></div>');
+
+          var genapFTBody = !cfg.genap.fieldTripAktif
+            ? '<p class="text-xs text-slate-500 italic py-4">Centang mati / tidak tercentang — Field Trip tidak ada dan tidak ditampilkan pada rapor Semester Genap.</p>'
+            : '<label class="flex items-center gap-2 p-2.5 rounded-lg border text-xs font-semibold cursor-pointer ' + (cfg.genap.fieldTripSamaGanjil ? 'bg-teal-50 border-teal-200 text-teal-900' : 'bg-white border-slate-200 text-slate-600') + '">' +
+                '<input type="checkbox" ' + (cfg.genap.fieldTripSamaGanjil ? 'checked ' : '') + 'onchange="toggleKokurGenapFlag(\'' + esc(nis) + '\', \'fieldTripSamaGanjil\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                '<span>Lanjutkan / Sama dengan Semester Ganjil (Semester 1)</span>' +
+              '</label>' +
+              (cfg.genap.fieldTripSamaGanjil
+                ? '<div class="p-3 rounded-lg bg-white border border-dashed border-slate-300 text-xs space-y-1.5 text-slate-700">' +
+                    '<div class="font-bold text-teal-800">Mengikuti Data Semester Ganjil:</div>' +
+                    '<div><span class="font-semibold">Kegiatan:</span> ' + esc(ftGanjil.kegiatan || '—') + '</div>' +
+                    (ftGanjil.lokasi ? '<div><span class="font-semibold">Lokasi:</span> ' + esc(ftGanjil.lokasi) + '</div>' : '') +
+                    '<div><span class="font-semibold">Capaian:</span> ' + esc(ftGanjil.desk || '—') + '</div>' +
+                    '<div><span class="font-semibold">Predikat:</span> <strong>' + esc(ftGanjil.pred || '—') + '</strong></div>' +
+                    '<div class="text-[11px] text-slate-400 pt-1">Matikan centang di atas jika lokasi, kegiatan, atau nilai Field Trip Semester Genap berbeda.</div>' +
+                  '</div>'
+                : '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Tema / Kegiatan Field Trip (Semester Genap)</label><input type="text" value="' + esc(cfg.genap.fieldTrip.kegiatan) + '" oninput="updateGenapFieldTrip(\'' + esc(nis) + '\', \'kegiatan\', this.value)" placeholder="Contoh: Kunjungan Edukasi..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
+                  '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Lokasi / Tujuan (Semester Genap)</label><input type="text" value="' + esc(cfg.genap.fieldTrip.lokasi) + '" oninput="updateGenapFieldTrip(\'' + esc(nis) + '\', \'lokasi\', this.value)" placeholder="Contoh: Cagar Alam Cyclops..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg" /></div>' +
+                  '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian Field Trip (Semester Genap)</label><textarea rows="3" oninput="updateGenapFieldTrip(\'' + esc(nis) + '\', \'desk\', this.value)" placeholder="Deskripsikan capaian Field Trip Semester Genap..." class="w-full p-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg">' + esc(cfg.genap.fieldTrip.desk) + '</textarea></div>' +
+                  '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat Field Trip (Semester Genap)</label><select onchange="updateGenapFieldTrip(\'' + esc(nis) + '\', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-white">' + predikatSelectOptionsHtml(cfg.genap.fieldTrip.pred) + '</select></div>');
+
+          var genapCustomHtml = cfg.genap.tambahanAktif
+            ? '<div class="space-y-4">' +
+                cfg.genap.tambahan.map(function (item, idx) {
+                  return (
+                    '<div class="p-4 rounded-lg bg-white border border-amber-200 space-y-3">' +
+                      '<div class="flex items-center justify-between pb-2 border-b border-slate-100">' +
+                        '<span class="text-xs font-bold text-amber-800 uppercase tracking-wider">Kokurikuler Baru Semester Genap #' + (idx + 1) + '</span>' +
+                        '<button type="button" onclick="removeKokurCustomItem(\'' + esc(nis) + '\', \'genap\', ' + idx + ')" class="text-xs font-semibold text-rose-600 hover:text-rose-800 cursor-pointer">🗑️ Hapus</button>' +
+                      '</div>' +
+                      '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Nama Kokurikuler</label><input type="text" value="' + esc(item.nama) + '" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'genap\', ' + idx + ', \'nama\', this.value)" placeholder="Contoh: Kemah Bakti..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg" /></div>' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Judul / Tema Kegiatan</label><input type="text" value="' + esc(item.kegiatan) + '" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'genap\', ' + idx + ', \'kegiatan\', this.value)" placeholder="Contoh: Perkemahan Siswa..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg" /></div>' +
+                      '</div>' +
+                      '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Lokasi (Opsional)</label><input type="text" value="' + esc(item.lokasi) + '" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'genap\', ' + idx + ', \'lokasi\', this.value)" placeholder="Contoh: Bumi Perkemahan Sentani..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg" /></div>' +
+                        '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat</label><select onchange="updateKokurCustomItem(\'' + esc(nis) + '\', \'genap\', ' + idx + ', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-slate-50">' + predikatSelectOptionsHtml(item.pred) + '</select></div>' +
+                      '</div>' +
+                      '<div><label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian</label><textarea rows="2" oninput="updateKokurCustomItem(\'' + esc(nis) + '\', \'genap\', ' + idx + ', \'desk\', this.value)" placeholder="Tuliskan capaian kompetensi siswa..." class="w-full p-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg">' + esc(item.desk) + '</textarea></div>' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>'
+            : '';
+
+          body =
+            '<div class="space-y-5">' +
+              '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">' +
+                '<div class="space-y-4 p-4 rounded-xl border transition ' + (cfg.genap.p5Aktif ? 'bg-slate-50 border-teal-300' : 'bg-slate-50/50 border-slate-200 opacity-85') + '">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">' +
+                    '<h3 class="text-sm font-bold text-[#0b3d3f]">🧭 1. P5 (Semester Genap)</h3>' +
+                    '<label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer ' + (cfg.genap.p5Aktif ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-slate-300 text-slate-500') + '">' +
+                      '<input type="checkbox" ' + (cfg.genap.p5Aktif ? 'checked ' : '') + 'onchange="toggleKokurGenapFlag(\'' + esc(nis) + '\', \'p5Aktif\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                      '<span>' + (cfg.genap.p5Aktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)') + '</span>' +
+                    '</label>' +
+                  '</div>' +
+                  genapP5Body +
+                '</div>' +
+
+                '<div class="space-y-4 p-4 rounded-xl border transition ' + (cfg.genap.fieldTripAktif ? 'bg-slate-50 border-teal-300' : 'bg-slate-50/50 border-slate-200 opacity-85') + '">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">' +
+                    '<h3 class="text-sm font-bold text-[#0b3d3f]">📍 2. Field Trip (Semester Genap)</h3>' +
+                    '<label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer ' + (cfg.genap.fieldTripAktif ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-slate-300 text-slate-500') + '">' +
+                      '<input type="checkbox" ' + (cfg.genap.fieldTripAktif ? 'checked ' : '') + 'onchange="toggleKokurGenapFlag(\'' + esc(nis) + '\', \'fieldTripAktif\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                      '<span>' + (cfg.genap.fieldTripAktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)') + '</span>' +
+                    '</label>' +
+                  '</div>' +
+                  genapFTBody +
+                '</div>' +
               '</div>' +
-              '<div>' +
-                '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Deskripsi Capaian Field Trip</label>' +
-                '<textarea rows="3" oninput="updateFieldTrip(\'' + esc(cur.nis) + '\', \'desk\', this.value)" placeholder="Deskripsikan keaktifan observasi lapangan dan laporan kegiatan..." class="w-full p-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg">' + esc(ft.desk) + '</textarea>' +
+
+              '<div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-4">' +
+                '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                  '<label class="inline-flex items-center gap-2 text-sm font-bold text-[#0b3d3f] cursor-pointer">' +
+                    '<input type="checkbox" ' + (cfg.genap.tambahanAktif ? 'checked ' : '') + 'onchange="toggleKokurGenapFlag(\'' + esc(nis) + '\', \'tambahanAktif\', this.checked)" class="w-4 h-4 rounded text-teal-700" />' +
+                    '<span>Ada Tambahan Kokurikuler Baru untuk Semester Genap</span>' +
+                    '<span class="text-[11px] font-semibold px-2 py-0.5 rounded border ' + (cfg.genap.tambahanAktif ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-slate-300 text-slate-500') + '">' + (cfg.genap.tambahanAktif ? 'Aktif' : 'Mati') + '</span>' +
+                  '</label>' +
+                  (cfg.genap.tambahanAktif ? '<button type="button" onclick="addKokurCustomItem(\'' + esc(nis) + '\', \'genap\')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800 cursor-pointer">+ Tambah Kokurikuler Baru</button>' : '') +
+                '</div>' +
+                genapCustomHtml +
               '</div>' +
-              '<div>' +
-                '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Predikat Field Trip</label>' +
-                '<select onchange="updateFieldTrip(\'' + esc(cur.nis) + '\', \'pred\', this.value)" class="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg bg-white">' +
-                  '<option value="">— Belum ada predikat —</option>' +
-                  ['Kurang', 'Cukup', 'Baik', 'Sangat Baik'].map(function (p) {
-                    return '<option value="' + p + '"' + (ft.pred === p ? ' selected' : '') + '>' + p + '</option>';
-                  }).join('') +
-                '</select>' +
-              '</div>' +
-            '</div>' +
-          '</div>';
+            '</div>';
+        }
       }
 
       return (
         '<div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">' +
-          '<h2 class="text-base sm:text-lg font-bold text-[#0b3d3f] mb-1">🧭 Kokurikuler — 1. P5 &amp; 2. Field Trip</h2>' +
-          '<p class="text-xs sm:text-sm text-slate-500 mb-4">Kelola dua jenis kegiatan kokurikuler yang akan tampil pada rapor: <strong>1. P5</strong> (Projek Penguatan Profil Pelajar Pancasila) dan <strong>2. Field Trip</strong>.</p>' +
-          studentSelectHtml('p5nis', cur) +
+          '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">' +
+            '<div>' +
+              '<h2 class="text-base sm:text-lg font-bold text-[#0b3d3f] mb-1">🧭 Kokurikuler per Semester (1. P5, 2. Field Trip &amp; Tambahan)</h2>' +
+              '<p class="text-xs sm:text-sm text-slate-500">Centang <strong>Aktif</strong> jika kegiatan ada pada semester tersebut, atau matikan centang jika tidak ada.</p>' +
+            '</div>' +
+            '<div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 self-start lg:self-auto">' +
+              '<button type="button" onclick="setKokurSemView(\'Ganjil\')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ' + (semView === 'Ganjil' ? 'bg-[#ffd43b] text-[#0b3d3f] font-bold shadow-sm' : 'text-slate-600 hover:text-slate-900') + '">Semester 1 (Ganjil)' + (activeRaporSem === 'Ganjil' ? ' • Aktif' : '') + '</button>' +
+              '<button type="button" onclick="setKokurSemView(\'Genap\')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ' + (semView === 'Genap' ? 'bg-[#ffd43b] text-[#0b3d3f] font-bold shadow-sm' : 'text-slate-600 hover:text-slate-900') + '">Semester 2 (Genap)' + (activeRaporSem === 'Genap' ? ' • Aktif' : '') + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">' +
+            '<div class="w-full max-w-md">' +
+              '<label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Pilih Peserta Didik</label>' +
+              '<select onchange="updateUi(\'p5nis\', this.value)" class="w-full px-3 py-2 text-xs sm:text-sm font-medium border border-slate-300 rounded-lg bg-white">' +
+                (appState.siswa.length === 0
+                  ? '<option value="">Belum ada siswa</option>'
+                  : appState.siswa.map(function (s) {
+                      var sel = cur && s.nis === cur.nis ? ' selected' : '';
+                      return '<option value="' + esc(s.nis) + '"' + sel + '>' + esc(s.nama || '(Tanpa Nama)') + ' — NIS: ' + esc(s.nis) + '</option>';
+                    }).join('')) +
+              '</select>' +
+            '</div>' +
+            (cur && appState.siswa.length > 1
+              ? '<button type="button" onclick="copyKokurToAll(\'' + esc(cur.nis) + '\', \'' + semView + '\')" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200 cursor-pointer self-start sm:self-end">📋 Terapkan Pilihan &amp; Judul ' + semView + ' ke Semua Siswa</button>'
+              : '') +
+          '</div>' +
+          (semView !== activeRaporSem
+            ? '<div class="mb-4 px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">Catatan: Data Sekolah saat ini menggunakan <strong>Semester ' + esc(activeRaporSem) + '</strong>. Pratinjau &amp; cetak rapor otomatis mengikuti semester yang aktif di Data Sekolah.</div>'
+            : '') +
           body +
         '</div>'
       );
@@ -1884,8 +2288,7 @@
         } else {
           docHtml = targetList.map(function (siswa) {
             var hd = appState.hadir[siswa.nis] || { s: '', i: '', a: '', cat: '', auto: true, kep: '' };
-            var p5 = appState.p5[siswa.nis] || { projek: '', desk: '', pred: '' };
-            var ft = (appState.fieldTrip && appState.fieldTrip[siswa.nis]) || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+            var kokurRows = resolveKokurikulerRapor(siswa.nis, appState.sekolah.sem);
             var eksList = (appState.ekskul[siswa.nis] || []).filter(function (e) { return e.nama && e.nama.trim(); });
 
             var totalNA = 0, validCnt = 0;
@@ -1914,6 +2317,23 @@
               ? '<tr><td class="border border-slate-700 py-1 text-center">1</td><td class="border border-slate-700 py-1 px-2 text-slate-500 italic">—</td><td class="border border-slate-700 py-1 px-2 text-center text-slate-500 italic">—</td></tr>'
               : eksList.map(function (item, idx) {
                   return '<tr><td class="border border-slate-700 py-1 px-1 text-center">' + (idx + 1) + '</td><td class="border border-slate-700 py-1 px-2 font-medium">' + esc(item.nama) + '</td><td class="border border-slate-700 py-1 px-2 text-center font-bold">' + esc(item.nilai || '-') + '</td></tr>';
+                }).join('');
+
+            var kokurRowsHtml = kokurRows.length === 0
+              ? '<tr><td class="border border-slate-700 py-1.5 px-1 text-center">—</td><td colspan="3" class="border border-slate-700 py-1.5 px-2 text-slate-500 italic">Tidak ada kegiatan kokurikuler pada semester ' + esc(appState.sekolah.sem || 'ini') + '.</td></tr>'
+              : kokurRows.map(function (row) {
+                  return (
+                    '<tr>' +
+                      '<td class="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">' + row.nomor + '</td>' +
+                      '<td class="border border-slate-700 py-1.5 px-2 align-top">' +
+                        '<div class="font-bold text-slate-900">' + esc(row.jenis) + '</div>' +
+                        '<div class="text-[11px] text-slate-700 mt-0.5 leading-snug"><span class="font-semibold">' + esc(row.subLabel) + ':</span> ' + esc(row.judul || '—') + '</div>' +
+                        (row.lokasi ? '<div class="text-[11px] text-slate-600 mt-0.5 leading-snug"><span class="font-semibold">Lokasi:</span> ' + esc(row.lokasi) + '</div>' : '') +
+                      '</td>' +
+                      '<td class="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">' + esc(row.desk || '—') + '</td>' +
+                      '<td class="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">' + esc(row.pred || '—') + '</td>' +
+                    '</tr>'
+                  );
                 }).join('');
 
             return (
@@ -1984,27 +2404,7 @@
                       '<th class="border border-slate-700 py-1 px-2 text-left">Capaian Kompetensi</th>' +
                       '<th class="border border-slate-700 py-1 px-2 text-center w-28">Predikat</th>' +
                     '</tr></thead>' +
-                    '<tbody>' +
-                      '<tr>' +
-                        '<td class="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">1</td>' +
-                        '<td class="border border-slate-700 py-1.5 px-2 align-top">' +
-                          '<div class="font-bold text-slate-900">Projek Penguatan Profil Pelajar Pancasila (P5)</div>' +
-                          '<div class="text-[11px] text-slate-700 mt-0.5 leading-snug"><span class="font-semibold">Projek:</span> ' + esc(p5.projek || '—') + '</div>' +
-                        '</td>' +
-                        '<td class="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">' + esc(p5.desk || '—') + '</td>' +
-                        '<td class="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">' + esc(p5.pred || '—') + '</td>' +
-                      '</tr>' +
-                      '<tr>' +
-                        '<td class="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">2</td>' +
-                        '<td class="border border-slate-700 py-1.5 px-2 align-top">' +
-                          '<div class="font-bold text-slate-900">Field Trip</div>' +
-                          '<div class="text-[11px] text-slate-700 mt-0.5 leading-snug"><span class="font-semibold">Kegiatan:</span> ' + esc(ft.kegiatan || '—') + '</div>' +
-                          (ft.lokasi ? '<div class="text-[11px] text-slate-600 mt-0.5 leading-snug"><span class="font-semibold">Lokasi:</span> ' + esc(ft.lokasi) + '</div>' : '') +
-                        '</td>' +
-                        '<td class="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">' + esc(ft.desk || '—') + '</td>' +
-                        '<td class="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">' + esc(ft.pred || '—') + '</td>' +
-                      '</tr>' +
-                    '</tbody>' +
+                    '<tbody>' + kokurRowsHtml + '</tbody>' +
                   '</table>' +
                 '</div>' +
 
@@ -2346,7 +2746,7 @@
           return;
         }
         if (oldNis && newNis && oldNis !== newNis) {
-          ['nilai', 'ekskul', 'hadir', 'p5', 'fieldTrip'].forEach(function (bucket) {
+          ['nilai', 'ekskul', 'hadir', 'p5', 'fieldTrip', 'kokurikuler'].forEach(function (bucket) {
             if (appState[bucket] && appState[bucket][oldNis]) {
               appState[bucket][newNis] = appState[bucket][oldNis];
               delete appState[bucket][oldNis];
@@ -2370,6 +2770,7 @@
       delete appState.hadir[nis];
       delete appState.p5[nis];
       if (appState.fieldTrip) delete appState.fieldTrip[nis];
+      if (appState.kokurikuler) delete appState.kokurikuler[nis];
       appState.siswa.splice(index, 1);
       scheduleSave(true);
       renderMain();
@@ -2384,6 +2785,7 @@
       appState.hadir = {};
       appState.p5 = {};
       appState.fieldTrip = {};
+      appState.kokurikuler = {};
       scheduleSave(true);
       renderMain();
       showToast('Semua data siswa dikosongkan.');
@@ -2565,9 +2967,19 @@
       }
     }
 
+    function ensureKokurConfig(nis) {
+      if (!appState.kokurikuler) appState.kokurikuler = {};
+      var p5G = appState.p5 ? appState.p5[nis] : null;
+      var ftG = appState.fieldTrip ? appState.fieldTrip[nis] : null;
+      appState.kokurikuler[nis] = normalizeKokurikulerConfig(appState.kokurikuler[nis], p5G, ftG);
+      return appState.kokurikuler[nis];
+    }
+
     function updateP5(nis, field, val) {
       if (!appState.p5[nis]) appState.p5[nis] = { projek: '', desk: '', pred: '' };
       appState.p5[nis][field] = val;
+      var cfg = ensureKokurConfig(nis);
+      if (hasP5Content(appState.p5[nis])) cfg.ganjil.p5Aktif = true;
       scheduleSave();
     }
 
@@ -2575,7 +2987,131 @@
       if (!appState.fieldTrip) appState.fieldTrip = {};
       if (!appState.fieldTrip[nis]) appState.fieldTrip[nis] = { kegiatan: '', lokasi: '', desk: '', pred: '' };
       appState.fieldTrip[nis][field] = val;
+      var cfg = ensureKokurConfig(nis);
+      if (hasFieldTripContent(appState.fieldTrip[nis])) cfg.ganjil.fieldTripAktif = true;
       scheduleSave();
+    }
+
+    function setKokurSemView(sem) {
+      kokurSemView = sem === 'Genap' ? 'Genap' : 'Ganjil';
+      renderMain();
+    }
+
+    function toggleKokurGanjilFlag(nis, key, val) {
+      var cfg = ensureKokurConfig(nis);
+      cfg.ganjil[key] = Boolean(val);
+      if (key === 'tambahanAktif' && val && cfg.ganjil.tambahan.length === 0) {
+        cfg.ganjil.tambahan.push({
+          id: 'kk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          nama: '', kegiatan: '', lokasi: '', desk: '', pred: '',
+          aktifGenap: false, samaDenganGanjil: true
+        });
+      }
+      scheduleSave();
+      renderMain();
+    }
+
+    function toggleKokurGenapFlag(nis, key, val) {
+      var cfg = ensureKokurConfig(nis);
+      cfg.genap[key] = Boolean(val);
+      var ganjilP5Ada = cfg.ganjil.p5Aktif && hasP5Content(appState.p5[nis]);
+      var ganjilFTAda = cfg.ganjil.fieldTripAktif && hasFieldTripContent(appState.fieldTrip[nis]);
+      if (key === 'p5Aktif' && val && !ganjilP5Ada) cfg.genap.p5SamaGanjil = false;
+      if (key === 'fieldTripAktif' && val && !ganjilFTAda) cfg.genap.fieldTripSamaGanjil = false;
+      if (key === 'tambahanAktif' && val && cfg.genap.tambahan.length === 0) {
+        cfg.genap.tambahan.push({
+          id: 'kk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          nama: '', kegiatan: '', lokasi: '', desk: '', pred: ''
+        });
+      }
+      scheduleSave();
+      renderMain();
+    }
+
+    function updateGenapP5(nis, field, val) {
+      var cfg = ensureKokurConfig(nis);
+      cfg.genap.p5[field] = val;
+      scheduleSave();
+    }
+
+    function updateGenapFieldTrip(nis, field, val) {
+      var cfg = ensureKokurConfig(nis);
+      cfg.genap.fieldTrip[field] = val;
+      scheduleSave();
+    }
+
+    function addKokurCustomItem(nis, targetSem) {
+      var cfg = ensureKokurConfig(nis);
+      cfg[targetSem].tambahanAktif = true;
+      cfg[targetSem].tambahan.push({
+        id: 'kk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        nama: '', kegiatan: '', lokasi: '', desk: '', pred: '',
+        aktifGenap: false, samaDenganGanjil: true
+      });
+      scheduleSave();
+      renderMain();
+    }
+
+    function updateKokurCustomItem(nis, targetSem, idx, field, val) {
+      var cfg = ensureKokurConfig(nis);
+      if (cfg[targetSem].tambahan[idx]) {
+        cfg[targetSem].tambahan[idx][field] = val;
+      }
+      scheduleSave();
+    }
+
+    function removeKokurCustomItem(nis, targetSem, idx) {
+      var cfg = ensureKokurConfig(nis);
+      cfg[targetSem].tambahan.splice(idx, 1);
+      if (cfg[targetSem].tambahan.length === 0) {
+        cfg[targetSem].tambahanAktif = false;
+      }
+      scheduleSave();
+      renderMain();
+    }
+
+    function copyKokurToAll(sourceNis, semView) {
+      if (appState.siswa.length <= 1) return;
+      var srcCfg = ensureKokurConfig(sourceNis);
+      var srcP5 = appState.p5[sourceNis] || { projek: '', desk: '', pred: '' };
+      var srcFT = appState.fieldTrip[sourceNis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+      appState.siswa.forEach(function (s) {
+        if (s.nis === sourceNis) return;
+        var targetCfg = ensureKokurConfig(s.nis);
+        if (semView === 'Ganjil') {
+          targetCfg.ganjil.p5Aktif = srcCfg.ganjil.p5Aktif;
+          targetCfg.ganjil.fieldTripAktif = srcCfg.ganjil.fieldTripAktif;
+          targetCfg.ganjil.tambahanAktif = srcCfg.ganjil.tambahanAktif;
+          targetCfg.ganjil.tambahan = srcCfg.ganjil.tambahan.map(function (it) {
+            return {
+              id: it.id, nama: it.nama, kegiatan: it.kegiatan, lokasi: it.lokasi,
+              desk: '', pred: '', aktifGenap: it.aktifGenap, samaDenganGanjil: it.samaDenganGanjil
+            };
+          });
+          if (!appState.p5[s.nis]) appState.p5[s.nis] = { projek: '', desk: '', pred: '' };
+          appState.p5[s.nis].projek = srcP5.projek;
+          if (!appState.fieldTrip[s.nis]) appState.fieldTrip[s.nis] = { kegiatan: '', lokasi: '', desk: '', pred: '' };
+          appState.fieldTrip[s.nis].kegiatan = srcFT.kegiatan;
+          appState.fieldTrip[s.nis].lokasi = srcFT.lokasi;
+        } else {
+          targetCfg.genap.p5Aktif = srcCfg.genap.p5Aktif;
+          targetCfg.genap.p5SamaGanjil = srcCfg.genap.p5SamaGanjil;
+          targetCfg.genap.p5.projek = srcCfg.genap.p5.projek;
+          targetCfg.genap.fieldTripAktif = srcCfg.genap.fieldTripAktif;
+          targetCfg.genap.fieldTripSamaGanjil = srcCfg.genap.fieldTripSamaGanjil;
+          targetCfg.genap.fieldTrip.kegiatan = srcCfg.genap.fieldTrip.kegiatan;
+          targetCfg.genap.fieldTrip.lokasi = srcCfg.genap.fieldTrip.lokasi;
+          targetCfg.genap.tambahanAktif = srcCfg.genap.tambahanAktif;
+          targetCfg.genap.tambahan = srcCfg.genap.tambahan.map(function (it) {
+            return {
+              id: it.id, nama: it.nama, kegiatan: it.kegiatan, lokasi: it.lokasi,
+              desk: '', pred: ''
+            };
+          });
+        }
+      });
+      scheduleSave(true);
+      showToast('Pilihan & judul kegiatan Semester ' + semView + ' diterapkan ke semua siswa.');
     }
 
     function openPrintLegger() {
@@ -2648,6 +3184,10 @@
         '2025002': { kegiatan: 'Observasi Ekosistem & Budaya Lokal Papua', lokasi: 'Danau Sentani & Museum Loka Budaya Waena', desk: 'Ananda mengikuti rangkaian kunjungan lapangan dengan tertib serta mampu mencatat hasil pengamatan bersama kelompok.', pred: 'Baik' },
         '2025003': { kegiatan: '', lokasi: '', desk: '', pred: '' }
       };
+      appState.kokurikuler = {};
+      appState.siswa.forEach(function (s) {
+        appState.kokurikuler[s.nis] = defaultKokurikulerConfig(appState.p5[s.nis], appState.fieldTrip[s.nis]);
+      });
       appState.ui.asis = '2025001';
       appState.ui.eknis = '2025001';
       appState.ui.hdnis = '2025001';

@@ -6,7 +6,11 @@ import {
   KokurikulerStudentConfig,
   KokurikulerCustomItem,
 } from '../types';
-import { normalizeKokurikulerConfig } from '../constants';
+import {
+  normalizeKokurikulerConfig,
+  hasP5Content,
+  hasFieldTripContent,
+} from '../constants';
 import { Compass, MapPin, Plus, Trash2, Copy, CheckSquare } from 'lucide-react';
 
 interface P5TabProps {
@@ -64,7 +68,14 @@ export const P5Tab: React.FC<P5TabProps> = ({
   const ftGanjil: FieldTripItem = nis
     ? fieldTripState[nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' }
     : { kegiatan: '', lokasi: '', desk: '', pred: '' };
-  const cfg = normalizeKokurikulerConfig(nis ? kokurikulerState?.[nis] : undefined);
+  const cfg = normalizeKokurikulerConfig(
+    nis ? kokurikulerState?.[nis] : undefined,
+    p5Ganjil,
+    ftGanjil
+  );
+
+  const ganjilP5Ada = cfg.ganjil.p5Aktif && hasP5Content(p5Ganjil);
+  const ganjilFTAda = cfg.ganjil.fieldTripAktif && hasFieldTripContent(ftGanjil);
 
   const toggleGanjilFlag = (key: 'p5Aktif' | 'fieldTripAktif' | 'tambahanAktif', val: boolean) => {
     if (!nis) return;
@@ -94,12 +105,21 @@ export const P5Tab: React.FC<P5TabProps> = ({
         key === 'tambahanAktif' && val && cur.genap.tambahan.length === 0
           ? [emptyCustomItem()]
           : cur.genap.tambahan;
+      const patchGenap: Partial<KokurikulerStudentConfig['genap']> = {
+        [key]: val,
+        tambahan: nextTambahan,
+      };
+      if (key === 'p5Aktif' && val && !ganjilP5Ada) {
+        patchGenap.p5SamaGanjil = false;
+      }
+      if (key === 'fieldTripAktif' && val && !ganjilFTAda) {
+        patchGenap.fieldTripSamaGanjil = false;
+      }
       return {
         ...cur,
         genap: {
           ...cur.genap,
-          [key]: val,
-          tambahan: nextTambahan,
+          ...patchGenap,
         },
       };
     });
@@ -276,22 +296,34 @@ export const P5Tab: React.FC<P5TabProps> = ({
           <div className="space-y-5">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {/* Ganjil: 1. P5 */}
-              <div className="space-y-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+              <div
+                className={`space-y-4 p-4 rounded-xl border transition ${
+                  cfg.ganjil.p5Aktif
+                    ? 'bg-slate-50 border-teal-300 shadow-xs'
+                    : 'bg-slate-50/50 border-slate-200 opacity-85'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
                     <Compass className="w-4 h-4 text-teal-700" />
                     <h3 className="text-sm font-bold text-[#0b3d3f]">
                       1. P5 (Semester Ganjil)
                     </h3>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-900 cursor-pointer">
+                  <label
+                    className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer transition ${
+                      cfg.ganjil.p5Aktif
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                        : 'bg-white border-slate-300 text-slate-500'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={cfg.ganjil.p5Aktif}
                       onChange={(e) => toggleGanjilFlag('p5Aktif', e.target.checked)}
                       className="w-4 h-4 rounded text-teal-700 focus:ring-teal-600"
                     />
-                    <span>Ada di Semester ini</span>
+                    <span>{cfg.ganjil.p5Aktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)'}</span>
                   </label>
                 </div>
 
@@ -336,28 +368,40 @@ export const P5Tab: React.FC<P5TabProps> = ({
                   </>
                 ) : (
                   <p className="text-xs text-slate-500 italic py-4">
-                    Centang dibatalkan — kegiatan P5 tidak akan ditampilkan di rapor Semester Ganjil.
+                    Centang mati / tidak tercentang — kegiatan P5 tidak ada dan tidak ditampilkan di rapor Semester Ganjil.
                   </p>
                 )}
               </div>
 
               {/* Ganjil: 2. Field Trip */}
-              <div className="space-y-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+              <div
+                className={`space-y-4 p-4 rounded-xl border transition ${
+                  cfg.ganjil.fieldTripAktif
+                    ? 'bg-slate-50 border-teal-300 shadow-xs'
+                    : 'bg-slate-50/50 border-slate-200 opacity-85'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-amber-700" />
                     <h3 className="text-sm font-bold text-[#0b3d3f]">
                       2. Field Trip (Semester Ganjil)
                     </h3>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-900 cursor-pointer">
+                  <label
+                    className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer transition ${
+                      cfg.ganjil.fieldTripAktif
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                        : 'bg-white border-slate-300 text-slate-500'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={cfg.ganjil.fieldTripAktif}
                       onChange={(e) => toggleGanjilFlag('fieldTripAktif', e.target.checked)}
                       className="w-4 h-4 rounded text-teal-700 focus:ring-teal-600"
                     />
-                    <span>Ada di Semester ini</span>
+                    <span>{cfg.ganjil.fieldTripAktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)'}</span>
                   </label>
                 </div>
 
@@ -414,7 +458,7 @@ export const P5Tab: React.FC<P5TabProps> = ({
                   </>
                 ) : (
                   <p className="text-xs text-slate-500 italic py-4">
-                    Centang dibatalkan — kegiatan Field Trip tidak akan ditampilkan di rapor Semester Ganjil.
+                    Centang mati / tidak tercentang — kegiatan Field Trip tidak ada dan tidak ditampilkan di rapor Semester Ganjil.
                   </p>
                 )}
               </div>
@@ -430,7 +474,16 @@ export const P5Tab: React.FC<P5TabProps> = ({
                     onChange={(e) => toggleGanjilFlag('tambahanAktif', e.target.checked)}
                     className="w-4 h-4 rounded text-teal-700 focus:ring-teal-600"
                   />
-                  <span>Ada Tambahan Kokurikuler Baru (Diisi Manual — Semester Ganjil)</span>
+                  <span>Ada Tambahan Kokurikuler Baru (Semester Ganjil)</span>
+                  <span
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                      cfg.ganjil.tambahanAktif
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                        : 'bg-white border-slate-300 text-slate-500'
+                    }`}
+                  >
+                    {cfg.ganjil.tambahanAktif ? 'Aktif' : 'Mati'}
+                  </span>
                 </label>
 
                 {cfg.ganjil.tambahanAktif && (
@@ -553,7 +606,13 @@ export const P5Tab: React.FC<P5TabProps> = ({
           <div className="space-y-5">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {/* Genap: 1. P5 */}
-              <div className="space-y-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div
+                className={`space-y-4 p-4 rounded-xl border transition ${
+                  cfg.genap.p5Aktif
+                    ? 'bg-slate-50 border-teal-300 shadow-xs'
+                    : 'bg-slate-50/50 border-slate-200 opacity-85'
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
                     <Compass className="w-4 h-4 text-teal-700" />
@@ -561,24 +620,36 @@ export const P5Tab: React.FC<P5TabProps> = ({
                       1. P5 (Semester Genap)
                     </h3>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-900 cursor-pointer">
+                  <label
+                    className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer transition ${
+                      cfg.genap.p5Aktif
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                        : 'bg-white border-slate-300 text-slate-500'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={cfg.genap.p5Aktif}
                       onChange={(e) => toggleGenapFlag('p5Aktif', e.target.checked)}
                       className="w-4 h-4 rounded text-teal-700 focus:ring-teal-600"
                     />
-                    <span>Ada di Semester Genap</span>
+                    <span>{cfg.genap.p5Aktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)'}</span>
                   </label>
                 </div>
 
                 {!cfg.genap.p5Aktif ? (
                   <p className="text-xs text-slate-500 italic py-4">
-                    Centang dibatalkan — P5 tidak ditampilkan pada rapor Semester Genap.
+                    Centang mati / tidak tercentang — P5 tidak ada dan tidak ditampilkan pada rapor Semester Genap.
                   </p>
                 ) : (
                   <>
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg bg-teal-50 border border-teal-200 text-xs font-semibold text-teal-900 cursor-pointer">
+                    <label
+                      className={`flex items-center gap-2 p-2.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                        cfg.genap.p5SamaGanjil
+                          ? 'bg-teal-50 border-teal-200 text-teal-900'
+                          : 'bg-white border-slate-200 text-slate-600'
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={cfg.genap.p5SamaGanjil}
@@ -605,7 +676,7 @@ export const P5Tab: React.FC<P5TabProps> = ({
                           <strong>{p5Ganjil.pred || '—'}</strong>
                         </div>
                         <div className="text-[11px] text-slate-400 pt-1">
-                          Batalkan centang di atas jika kegiatan atau nilai P5 Semester Genap berubah.
+                          Matikan centang di atas jika kegiatan atau nilai P5 Semester Genap berbeda.
                         </div>
                       </div>
                     ) : (
@@ -653,7 +724,13 @@ export const P5Tab: React.FC<P5TabProps> = ({
               </div>
 
               {/* Genap: 2. Field Trip */}
-              <div className="space-y-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div
+                className={`space-y-4 p-4 rounded-xl border transition ${
+                  cfg.genap.fieldTripAktif
+                    ? 'bg-slate-50 border-teal-300 shadow-xs'
+                    : 'bg-slate-50/50 border-slate-200 opacity-85'
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-amber-700" />
@@ -661,24 +738,36 @@ export const P5Tab: React.FC<P5TabProps> = ({
                       2. Field Trip (Semester Genap)
                     </h3>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-900 cursor-pointer">
+                  <label
+                    className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-xs font-semibold cursor-pointer transition ${
+                      cfg.genap.fieldTripAktif
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                        : 'bg-white border-slate-300 text-slate-500'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={cfg.genap.fieldTripAktif}
                       onChange={(e) => toggleGenapFlag('fieldTripAktif', e.target.checked)}
                       className="w-4 h-4 rounded text-teal-700 focus:ring-teal-600"
                     />
-                    <span>Ada di Semester Genap</span>
+                    <span>{cfg.genap.fieldTripAktif ? 'Aktif (Ada)' : 'Mati (Tidak Ada)'}</span>
                   </label>
                 </div>
 
                 {!cfg.genap.fieldTripAktif ? (
                   <p className="text-xs text-slate-500 italic py-4">
-                    Centang dibatalkan — Field Trip tidak ditampilkan pada rapor Semester Genap.
+                    Centang mati / tidak tercentang — Field Trip tidak ada dan tidak ditampilkan pada rapor Semester Genap.
                   </p>
                 ) : (
                   <>
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg bg-teal-50 border border-teal-200 text-xs font-semibold text-teal-900 cursor-pointer">
+                    <label
+                      className={`flex items-center gap-2 p-2.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                        cfg.genap.fieldTripSamaGanjil
+                          ? 'bg-teal-50 border-teal-200 text-teal-900'
+                          : 'bg-white border-slate-200 text-slate-600'
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={cfg.genap.fieldTripSamaGanjil}
@@ -916,7 +1005,16 @@ export const P5Tab: React.FC<P5TabProps> = ({
                     onChange={(e) => toggleGenapFlag('tambahanAktif', e.target.checked)}
                     className="w-4 h-4 rounded text-teal-700 focus:ring-teal-600"
                   />
-                  <span>Ada Tambahan Kokurikuler Baru untuk Semester Genap (Diisi Manual)</span>
+                  <span>Ada Tambahan Kokurikuler Baru untuk Semester Genap</span>
+                  <span
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                      cfg.genap.tambahanAktif
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                        : 'bg-white border-slate-300 text-slate-500'
+                    }`}
+                  >
+                    {cfg.genap.tambahanAktif ? 'Aktif' : 'Mati'}
+                  </span>
                 </label>
 
                 {cfg.genap.tambahanAktif && (

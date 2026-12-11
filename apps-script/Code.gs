@@ -253,6 +253,7 @@ function syncToSheets(stateJson) {
     var hadirState = state.hadir || {};
     var p5State = state.p5 || {};
     var fieldTripState = state.fieldTrip || {};
+    var kokurState = state.kokurikuler || {};
 
     // 1. Sheet Sekolah
     writeTableSheet_(
@@ -378,10 +379,11 @@ function syncToSheets(stateJson) {
     var isGenap = sekolah.sem === 'Genap';
     var hadirP5Rows = siswaList.map(function (s) {
       var hd = hadirState[s.nis] || { s: '', i: '', a: '', cat: '', auto: true, kep: '' };
-      var p5 = p5State[s.nis] || { projek: '', desk: '', pred: '' };
-      var ft = fieldTripState[s.nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+      var resolvedKokur = resolveKokurikulerServer_(s.nis, isGenap, p5State, fieldTripState, kokurState);
+      var p5Entry = resolvedKokur.filter(function (k) { return k.key === 'p5'; })[0];
+      var ftEntry = resolvedKokur.filter(function (k) { return k.key === 'fieldTrip'; })[0];
       var note = hd.auto
-        ? getCatatanAutoServer_(s.nis, mapelList, nilaiState, hadirState, p5State, isGenap, fieldTripState)
+        ? getCatatanAutoServer_(s.nis, mapelList, nilaiState, hadirState, p5State, isGenap, fieldTripState, kokurState)
         : (hd.cat || '');
       return [
         String(s.nis || ''),
@@ -390,13 +392,13 @@ function syncToSheets(stateJson) {
         hd.i !== '' && hd.i !== undefined ? hd.i : '',
         hd.a !== '' && hd.a !== undefined ? hd.a : '',
         hd.kep || '',
-        p5.projek || '',
-        p5.pred || '',
-        p5.desk || '',
-        ft.kegiatan || '',
-        ft.lokasi || '',
-        ft.pred || '',
-        ft.desk || '',
+        p5Entry ? (p5Entry.judul || '') : '',
+        p5Entry ? (p5Entry.pred || '') : '',
+        p5Entry ? (p5Entry.desk || '') : '',
+        ftEntry ? (ftEntry.judul || '') : '',
+        ftEntry ? (ftEntry.lokasi || '') : '',
+        ftEntry ? (ftEntry.pred || '') : '',
+        ftEntry ? (ftEntry.desk || '') : '',
         note
       ];
     });
@@ -749,13 +751,112 @@ function hitungCapaianServer_(tpList, nilaiArr, namaSiswa) {
   return sebutan + ' ' + clauses.join('; ') + '; ' + lowClause + belumDinilaiClause + '.';
 }
 
+function hasP5ContentServer_(item) {
+  if (!item) return false;
+  return Boolean(
+    String(item.projek || '').trim() ||
+    String(item.desk || '').trim() ||
+    String(item.pred || '').trim()
+  );
+}
+
+function hasFieldTripContentServer_(item) {
+  if (!item) return false;
+  return Boolean(
+    String(item.kegiatan || '').trim() ||
+    String(item.lokasi || '').trim() ||
+    String(item.desk || '').trim() ||
+    String(item.pred || '').trim()
+  );
+}
+
+function resolveKokurikulerServer_(nis, isGenap, p5State, fieldTripState, kokurState) {
+  var p5G = (p5State && p5State[nis]) || { projek: '', desk: '', pred: '' };
+  var ftG = (fieldTripState && fieldTripState[nis]) || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+  var raw = kokurState && kokurState[nis];
+  var ganjil = (raw && raw.ganjil) || {};
+  var genap = (raw && raw.genap) || {};
+
+  var ganjilP5Aktif = typeof ganjil.p5Aktif === 'boolean' ? ganjil.p5Aktif : hasP5ContentServer_(p5G);
+  var ganjilFTAktif = typeof ganjil.fieldTripAktif === 'boolean' ? ganjil.fieldTripAktif : hasFieldTripContentServer_(ftG);
+
+  var entries = [];
+  if (!isGenap) {
+    if (ganjilP5Aktif) {
+      entries.push({ key: 'p5', shortLabel: 'P5', judul: p5G.projek || '', desk: p5G.desk || '', pred: p5G.pred || '' });
+    }
+    if (ganjilFTAktif) {
+      entries.push({ key: 'fieldTrip', shortLabel: 'Field Trip', judul: ftG.kegiatan || '', lokasi: ftG.lokasi || '', desk: ftG.desk || '', pred: ftG.pred || '' });
+    }
+    if (ganjil.tambahanAktif && Array.isArray(ganjil.tambahan)) {
+      ganjil.tambahan.forEach(function (it, idx) {
+        entries.push({
+          key: it.id || ('custom-ganjil-' + idx),
+          shortLabel: (it.nama && String(it.nama).trim()) || ('Kokurikuler ' + (idx + 1)),
+          judul: it.kegiatan || '',
+          lokasi: it.lokasi || '',
+          desk: it.desk || '',
+          pred: it.pred || ''
+        });
+      });
+    }
+  } else {
+    var p5Sama = typeof genap.p5SamaGanjil === 'boolean' ? genap.p5SamaGanjil : (ganjilP5Aktif && hasP5ContentServer_(p5G));
+    var genapP5 = genap.p5 || { projek: '', desk: '', pred: '' };
+    var genapP5Aktif = typeof genap.p5Aktif === 'boolean'
+      ? genap.p5Aktif
+      : (p5Sama ? (ganjilP5Aktif && hasP5ContentServer_(p5G)) : hasP5ContentServer_(genapP5));
+    if (genapP5Aktif) {
+      var p5Src = p5Sama ? p5G : genapP5;
+      entries.push({ key: 'p5', shortLabel: 'P5', judul: p5Src.projek || '', desk: p5Src.desk || '', pred: p5Src.pred || '' });
+    }
+
+    var ftSama = typeof genap.fieldTripSamaGanjil === 'boolean' ? genap.fieldTripSamaGanjil : (ganjilFTAktif && hasFieldTripContentServer_(ftG));
+    var genapFT = genap.fieldTrip || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+    var genapFTAktif = typeof genap.fieldTripAktif === 'boolean'
+      ? genap.fieldTripAktif
+      : (ftSama ? (ganjilFTAktif && hasFieldTripContentServer_(ftG)) : hasFieldTripContentServer_(genapFT));
+    if (genapFTAktif) {
+      var ftSrc = ftSama ? ftG : genapFT;
+      entries.push({ key: 'fieldTrip', shortLabel: 'Field Trip', judul: ftSrc.kegiatan || '', lokasi: ftSrc.lokasi || '', desk: ftSrc.desk || '', pred: ftSrc.pred || '' });
+    }
+
+    if (ganjil.tambahanAktif && Array.isArray(ganjil.tambahan)) {
+      ganjil.tambahan.forEach(function (it, idx) {
+        if (!it.aktifGenap) return;
+        var samaG = it.samaDenganGanjil !== undefined ? it.samaDenganGanjil : true;
+        var src = (samaG || !it.genapOverride) ? it : it.genapOverride;
+        entries.push({
+          key: it.id || ('custom-carry-' + idx),
+          shortLabel: (src.nama && String(src.nama).trim()) || (it.nama && String(it.nama).trim()) || 'Kokurikuler Lanjutan',
+          judul: src.kegiatan || '',
+          lokasi: src.lokasi || '',
+          desk: src.desk || '',
+          pred: src.pred || ''
+        });
+      });
+    }
+    if (genap.tambahanAktif && Array.isArray(genap.tambahan)) {
+      genap.tambahan.forEach(function (it, idx) {
+        entries.push({
+          key: it.id || ('custom-genap-' + idx),
+          shortLabel: (it.nama && String(it.nama).trim()) || ('Kokurikuler Baru ' + (idx + 1)),
+          judul: it.kegiatan || '',
+          lokasi: it.lokasi || '',
+          desk: it.desk || '',
+          pred: it.pred || ''
+        });
+      });
+    }
+  }
+  return entries;
+}
+
 /**
  * Generator Catatan Otomatis Wali Kelas di sisi server
  */
-function getCatatanAutoServer_(nis, mapelList, nilaiState, hadirState, p5State, isGenap, fieldTripState) {
+function getCatatanAutoServer_(nis, mapelList, nilaiState, hadirState, p5State, isGenap, fieldTripState, kokurState) {
   var hd = hadirState[nis] || { s: '', i: '', a: '', kep: '' };
-  var p5 = p5State[nis] || { pred: '' };
-  var ft = (fieldTripState && fieldTripState[nis]) || { pred: '' };
   var parts = [];
 
   var sum = 0;
@@ -801,12 +902,18 @@ function getCatatanAutoServer_(nis, mapelList, nilaiState, hadirState, p5State, 
     }
   }
 
-  if (p5.pred && ft.pred) {
-    parts.push('Pada kegiatan kokurikuler, Ananda meraih predikat "' + p5.pred + '" pada P5 serta "' + ft.pred + '" pada Field Trip.');
-  } else if (p5.pred) {
-    parts.push('Pada kegiatan kokurikuler (P5), Ananda meraih predikat "' + p5.pred + '".');
-  } else if (ft.pred) {
-    parts.push('Pada kegiatan kokurikuler (Field Trip), Ananda meraih predikat "' + ft.pred + '".');
+  var activeKokur = resolveKokurikulerServer_(nis, isGenap, p5State, fieldTripState, kokurState).filter(function (it) {
+    return Boolean(it.pred);
+  });
+  if (activeKokur.length === 1) {
+    parts.push('Pada kegiatan kokurikuler (' + activeKokur[0].shortLabel + '), Ananda meraih predikat "' + activeKokur[0].pred + '".');
+  } else if (activeKokur.length > 1) {
+    var listStr = activeKokur.map(function (it, i) {
+      return i === activeKokur.length - 1
+        ? 'serta "' + it.pred + '" pada ' + it.shortLabel
+        : '"' + it.pred + '" pada ' + it.shortLabel;
+    }).join(activeKokur.length === 2 ? ' ' : ', ');
+    parts.push('Pada kegiatan kokurikuler, Ananda meraih predikat ' + listStr + '.');
   }
 
   if (isGenap) {

@@ -1,8 +1,10 @@
 import {
   AppState,
+  FieldTripItem,
   KokurikulerCustomItem,
   KokurikulerStudentConfig,
   Mapel,
+  P5Item,
   ResolvedKokurikulerEntry,
   Sekolah,
 } from './types';
@@ -652,20 +654,57 @@ export function hitungCapaian(tpList: string[], nilaiArr?: string[], namaSiswa?:
   return analisisCapaian(tpList, nilaiArr, namaSiswa).ringkasan;
 }
 
-export function defaultKokurikulerConfig(): KokurikulerStudentConfig {
+export function hasP5Content(item?: Partial<P5Item> | null): boolean {
+  if (!item) return false;
+  return Boolean(
+    (item.projek || '').trim() ||
+      (item.desk || '').trim() ||
+      (item.pred || '').trim()
+  );
+}
+
+export function hasFieldTripContent(item?: Partial<FieldTripItem> | null): boolean {
+  if (!item) return false;
+  return Boolean(
+    (item.kegiatan || '').trim() ||
+      (item.lokasi || '').trim() ||
+      (item.desk || '').trim() ||
+      (item.pred || '').trim()
+  );
+}
+
+export function hasCustomKokurikulerContent(
+  item?: Partial<KokurikulerCustomItem> | null
+): boolean {
+  if (!item) return false;
+  return Boolean(
+    (item.nama || '').trim() ||
+      (item.kegiatan || '').trim() ||
+      (item.lokasi || '').trim() ||
+      (item.desk || '').trim() ||
+      (item.pred || '').trim()
+  );
+}
+
+export function defaultKokurikulerConfig(
+  p5Ganjil?: Partial<P5Item> | null,
+  ftGanjil?: Partial<FieldTripItem> | null
+): KokurikulerStudentConfig {
+  const p5Ada = hasP5Content(p5Ganjil);
+  const ftAda = hasFieldTripContent(ftGanjil);
   return {
     ganjil: {
-      p5Aktif: true,
-      fieldTripAktif: true,
+      p5Aktif: p5Ada,
+      fieldTripAktif: ftAda,
       tambahanAktif: false,
       tambahan: [],
     },
     genap: {
-      p5Aktif: true,
-      p5SamaGanjil: true,
+      p5Aktif: p5Ada,
+      p5SamaGanjil: p5Ada,
       p5: { projek: '', desk: '', pred: '' },
-      fieldTripAktif: true,
-      fieldTripSamaGanjil: true,
+      fieldTripAktif: ftAda,
+      fieldTripSamaGanjil: ftAda,
       fieldTrip: { kegiatan: '', lokasi: '', desk: '', pred: '' },
       tambahanAktif: false,
       tambahan: [],
@@ -674,41 +713,82 @@ export function defaultKokurikulerConfig(): KokurikulerStudentConfig {
 }
 
 export function normalizeKokurikulerConfig(
-  raw?: Partial<KokurikulerStudentConfig> | null
+  raw?: Partial<KokurikulerStudentConfig> | null,
+  p5Ganjil?: Partial<P5Item> | null,
+  ftGanjil?: Partial<FieldTripItem> | null
 ): KokurikulerStudentConfig {
-  const def = defaultKokurikulerConfig();
+  const def = defaultKokurikulerConfig(p5Ganjil, ftGanjil);
   if (!raw) return def;
+
+  const ganjilTambahan = Array.isArray(raw.ganjil?.tambahan) ? raw.ganjil.tambahan : [];
+  const ganjilP5Aktif =
+    typeof raw.ganjil?.p5Aktif === 'boolean' ? raw.ganjil.p5Aktif : def.ganjil.p5Aktif;
+  const ganjilFTAktif =
+    typeof raw.ganjil?.fieldTripAktif === 'boolean'
+      ? raw.ganjil.fieldTripAktif
+      : def.ganjil.fieldTripAktif;
+  const ganjilTambahanAktif =
+    typeof raw.ganjil?.tambahanAktif === 'boolean'
+      ? raw.ganjil.tambahanAktif
+      : ganjilTambahan.some((it) => hasCustomKokurikulerContent(it));
+
+  const genapP5Data = {
+    projek: raw.genap?.p5?.projek || '',
+    desk: raw.genap?.p5?.desk || '',
+    pred: raw.genap?.p5?.pred || '',
+  };
+  const genapFTData = {
+    kegiatan: raw.genap?.fieldTrip?.kegiatan || '',
+    lokasi: raw.genap?.fieldTrip?.lokasi || '',
+    desk: raw.genap?.fieldTrip?.desk || '',
+    pred: raw.genap?.fieldTrip?.pred || '',
+  };
+  const genapTambahan = Array.isArray(raw.genap?.tambahan) ? raw.genap.tambahan : [];
+
+  const genapP5Sama =
+    typeof raw.genap?.p5SamaGanjil === 'boolean'
+      ? raw.genap.p5SamaGanjil
+      : ganjilP5Aktif && hasP5Content(p5Ganjil);
+  const genapFTSama =
+    typeof raw.genap?.fieldTripSamaGanjil === 'boolean'
+      ? raw.genap.fieldTripSamaGanjil
+      : ganjilFTAktif && hasFieldTripContent(ftGanjil);
+
+  const genapP5Aktif =
+    typeof raw.genap?.p5Aktif === 'boolean'
+      ? raw.genap.p5Aktif
+      : genapP5Sama
+      ? ganjilP5Aktif && hasP5Content(p5Ganjil)
+      : hasP5Content(genapP5Data);
+
+  const genapFTAktif =
+    typeof raw.genap?.fieldTripAktif === 'boolean'
+      ? raw.genap.fieldTripAktif
+      : genapFTSama
+      ? ganjilFTAktif && hasFieldTripContent(ftGanjil)
+      : hasFieldTripContent(genapFTData);
+
+  const genapTambahanAktif =
+    typeof raw.genap?.tambahanAktif === 'boolean'
+      ? raw.genap.tambahanAktif
+      : genapTambahan.some((it) => hasCustomKokurikulerContent(it));
+
   return {
     ganjil: {
-      p5Aktif: raw.ganjil?.p5Aktif !== undefined ? raw.ganjil.p5Aktif : true,
-      fieldTripAktif:
-        raw.ganjil?.fieldTripAktif !== undefined ? raw.ganjil.fieldTripAktif : true,
-      tambahanAktif: Boolean(raw.ganjil?.tambahanAktif),
-      tambahan: Array.isArray(raw.ganjil?.tambahan) ? raw.ganjil.tambahan : [],
+      p5Aktif: ganjilP5Aktif,
+      fieldTripAktif: ganjilFTAktif,
+      tambahanAktif: ganjilTambahanAktif,
+      tambahan: ganjilTambahan,
     },
     genap: {
-      p5Aktif: raw.genap?.p5Aktif !== undefined ? raw.genap.p5Aktif : true,
-      p5SamaGanjil:
-        raw.genap?.p5SamaGanjil !== undefined ? raw.genap.p5SamaGanjil : true,
-      p5: {
-        projek: raw.genap?.p5?.projek || '',
-        desk: raw.genap?.p5?.desk || '',
-        pred: raw.genap?.p5?.pred || '',
-      },
-      fieldTripAktif:
-        raw.genap?.fieldTripAktif !== undefined ? raw.genap.fieldTripAktif : true,
-      fieldTripSamaGanjil:
-        raw.genap?.fieldTripSamaGanjil !== undefined
-          ? raw.genap.fieldTripSamaGanjil
-          : true,
-      fieldTrip: {
-        kegiatan: raw.genap?.fieldTrip?.kegiatan || '',
-        lokasi: raw.genap?.fieldTrip?.lokasi || '',
-        desk: raw.genap?.fieldTrip?.desk || '',
-        pred: raw.genap?.fieldTrip?.pred || '',
-      },
-      tambahanAktif: Boolean(raw.genap?.tambahanAktif),
-      tambahan: Array.isArray(raw.genap?.tambahan) ? raw.genap.tambahan : [],
+      p5Aktif: genapP5Aktif,
+      p5SamaGanjil: genapP5Sama,
+      p5: genapP5Data,
+      fieldTripAktif: genapFTAktif,
+      fieldTripSamaGanjil: genapFTSama,
+      fieldTrip: genapFTData,
+      tambahanAktif: genapTambahanAktif,
+      tambahan: genapTambahan,
     },
   };
 }
@@ -721,9 +801,9 @@ export function resolveKokurikulerRapor(
   kokurikulerState: Record<string, KokurikulerStudentConfig> = {}
 ): ResolvedKokurikulerEntry[] {
   const isGenap = semester === 'Genap';
-  const cfg = normalizeKokurikulerConfig(kokurikulerState?.[nis]);
   const p5Ganjil = p5State?.[nis] || { projek: '', desk: '', pred: '' };
   const ftGanjil = fieldTripState?.[nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+  const cfg = normalizeKokurikulerConfig(kokurikulerState?.[nis], p5Ganjil, ftGanjil);
 
   const entries: ResolvedKokurikulerEntry[] = [];
   let nomor = 1;

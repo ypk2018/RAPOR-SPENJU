@@ -16,6 +16,9 @@ import {
   blankState,
   DEFAULT_SEKOLAH,
   DEFAULT_MAPEL,
+  defaultKokurikulerConfig,
+  hasP5Content,
+  hasFieldTripContent,
   normalizeKokurikulerConfig,
 } from './constants';
 import { Header } from './components/Header';
@@ -225,6 +228,14 @@ export default function App() {
       '2025003': { kegiatan: '', lokasi: '', desk: '', pred: '' },
     };
 
+    const sampleKokurikuler: Record<string, KokurikulerStudentConfig> = {};
+    sampleSiswa.forEach((s) => {
+      sampleKokurikuler[s.nis] = defaultKokurikulerConfig(
+        sampleP5[s.nis],
+        sampleFieldTrip[s.nis]
+      );
+    });
+
     setState((prev) => ({
       ...prev,
       siswa: sampleSiswa,
@@ -233,7 +244,7 @@ export default function App() {
       hadir: sampleHadir,
       p5: sampleP5,
       fieldTrip: sampleFieldTrip,
-      kokurikuler: {},
+      kokurikuler: sampleKokurikuler,
       ui: {
         ...prev.ui,
         asis: '2025001',
@@ -673,14 +684,24 @@ export default function App() {
   const handleUpdateP5 = (nis: string, field: keyof P5Item, value: string) => {
     setState((prev) => {
       const current = prev.p5[nis] || { projek: '', desk: '', pred: '' };
+      const updated = { ...current, [field]: value };
+      const curCfg = normalizeKokurikulerConfig(
+        prev.kokurikuler?.[nis],
+        updated,
+        prev.fieldTrip?.[nis]
+      );
+      if (hasP5Content(updated) && !curCfg.ganjil.p5Aktif) {
+        curCfg.ganjil = { ...curCfg.ganjil, p5Aktif: true };
+      }
       return {
         ...prev,
         p5: {
           ...prev.p5,
-          [nis]: {
-            ...current,
-            [field]: value,
-          },
+          [nis]: updated,
+        },
+        kokurikuler: {
+          ...prev.kokurikuler,
+          [nis]: curCfg,
         },
       };
     });
@@ -690,14 +711,24 @@ export default function App() {
   const handleUpdateFieldTrip = (nis: string, field: keyof FieldTripItem, value: string) => {
     setState((prev) => {
       const current = prev.fieldTrip[nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+      const updated = { ...current, [field]: value };
+      const curCfg = normalizeKokurikulerConfig(
+        prev.kokurikuler?.[nis],
+        prev.p5?.[nis],
+        updated
+      );
+      if (hasFieldTripContent(updated) && !curCfg.ganjil.fieldTripAktif) {
+        curCfg.ganjil = { ...curCfg.ganjil, fieldTripAktif: true };
+      }
       return {
         ...prev,
         fieldTrip: {
           ...prev.fieldTrip,
-          [nis]: {
-            ...current,
-            [field]: value,
-          },
+          [nis]: updated,
+        },
+        kokurikuler: {
+          ...prev.kokurikuler,
+          [nis]: curCfg,
         },
       };
     });
@@ -709,7 +740,11 @@ export default function App() {
     updater: (current: KokurikulerStudentConfig) => KokurikulerStudentConfig
   ) => {
     setState((prev) => {
-      const current = normalizeKokurikulerConfig(prev.kokurikuler?.[nis]);
+      const current = normalizeKokurikulerConfig(
+        prev.kokurikuler?.[nis],
+        prev.p5?.[nis],
+        prev.fieldTrip?.[nis]
+      );
       return {
         ...prev,
         kokurikuler: {
@@ -723,9 +758,9 @@ export default function App() {
   const handleCopyKokurikulerToAll = (sourceNis: string, semView: 'Ganjil' | 'Genap') => {
     if (state.siswa.length <= 1) return;
     setState((prev) => {
-      const srcCfg = normalizeKokurikulerConfig(prev.kokurikuler?.[sourceNis]);
       const srcP5 = prev.p5[sourceNis] || { projek: '', desk: '', pred: '' };
       const srcFT = prev.fieldTrip[sourceNis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+      const srcCfg = normalizeKokurikulerConfig(prev.kokurikuler?.[sourceNis], srcP5, srcFT);
 
       const nextP5 = { ...prev.p5 };
       const nextFT = { ...prev.fieldTrip };
@@ -733,7 +768,11 @@ export default function App() {
 
       prev.siswa.forEach((s) => {
         if (s.nis === sourceNis) return;
-        const targetCfg = normalizeKokurikulerConfig(nextKokur[s.nis]);
+        const targetCfg = normalizeKokurikulerConfig(
+          nextKokur[s.nis],
+          nextP5[s.nis],
+          nextFT[s.nis]
+        );
 
         if (semView === 'Ganjil') {
           const prevGanjilMap = new Map(targetCfg.ganjil.tambahan.map((it) => [it.id, it]));
