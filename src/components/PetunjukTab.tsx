@@ -72,7 +72,7 @@ export const PetunjukTab: React.FC = () => {
               <span>Ekskul, Kehadiran &amp; Kokurikuler</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Isi kegiatan ekstrakurikuler, ketidakhadiran (Sakit, Izin, Alpa), serta dua jenis kegiatan Kokurikuler: <strong>1. P5</strong> dan <strong>2. Field Trip</strong>. Tersedia fitur <strong>🤖 Catatan Otomatis Wali Kelas</strong> yang menyimpulkan rata-rata nilai, absensi, serta capaian P5 &amp; Field Trip. Pada semester Genap, terdapat pilihan <strong>Keputusan Akhir Tahun</strong> (Naik/Tinggal Kelas/Lulus).
+              Isi kegiatan ekstrakurikuler, ketidakhadiran (Sakit, Izin, Alpa), serta Kokurikuler per semester (<strong>1. P5</strong>, <strong>2. Field Trip</strong>, maupun tambahan manual). Di Semester Genap tersedia centangan lanjut/sama dengan Semester Ganjil, pembatalan centang jika tidak ada, serta centangan tambahan baru. Tersedia fitur <strong>🤖 Catatan Otomatis Wali Kelas</strong> dan opsi <strong>Keputusan Akhir Tahun</strong> di semester Genap.
             </p>
           </div>
 

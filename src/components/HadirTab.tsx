@@ -11,6 +11,7 @@ interface HadirTabProps {
   nilaiState: Record<string, Record<string, string[]>>;
   p5State: Record<string, any>;
   fieldTripState: Record<string, any>;
+  kokurikulerState: Record<string, any>;
   semester: string;
   onSelectSiswa: (nis: string) => void;
   onUpdateHadir: (nis: string, field: keyof HadirItem, value: any) => void;
@@ -24,6 +25,7 @@ export const HadirTab: React.FC<HadirTabProps> = ({
   nilaiState,
   p5State,
   fieldTripState,
+  kokurikulerState,
   semester,
   onSelectSiswa,
   onUpdateHadir,
@@ -52,7 +54,8 @@ export const HadirTab: React.FC<HadirTabProps> = ({
         hadirState,
         p5State,
         isGenap,
-        fieldTripState
+        fieldTripState,
+        kokurikulerState
       )
     : '';
 

@@ -1,4 +1,11 @@
-import { AppState, Mapel, Sekolah } from './types';
+import {
+  AppState,
+  KokurikulerCustomItem,
+  KokurikulerStudentConfig,
+  Mapel,
+  ResolvedKokurikulerEntry,
+  Sekolah,
+} from './types';
 
 export const LS_KEY = 'raportSMPN7Sentani_v1';
 
@@ -241,6 +248,7 @@ export function blankState(): AppState {
     hadir: {},
     p5: {},
     fieldTrip: {},
+    kokurikuler: {},
     ui: {
       tab: 'dashboard',
       amode: 'siswa',
@@ -644,6 +652,195 @@ export function hitungCapaian(tpList: string[], nilaiArr?: string[], namaSiswa?:
   return analisisCapaian(tpList, nilaiArr, namaSiswa).ringkasan;
 }
 
+export function defaultKokurikulerConfig(): KokurikulerStudentConfig {
+  return {
+    ganjil: {
+      p5Aktif: true,
+      fieldTripAktif: true,
+      tambahanAktif: false,
+      tambahan: [],
+    },
+    genap: {
+      p5Aktif: true,
+      p5SamaGanjil: true,
+      p5: { projek: '', desk: '', pred: '' },
+      fieldTripAktif: true,
+      fieldTripSamaGanjil: true,
+      fieldTrip: { kegiatan: '', lokasi: '', desk: '', pred: '' },
+      tambahanAktif: false,
+      tambahan: [],
+    },
+  };
+}
+
+export function normalizeKokurikulerConfig(
+  raw?: Partial<KokurikulerStudentConfig> | null
+): KokurikulerStudentConfig {
+  const def = defaultKokurikulerConfig();
+  if (!raw) return def;
+  return {
+    ganjil: {
+      p5Aktif: raw.ganjil?.p5Aktif !== undefined ? raw.ganjil.p5Aktif : true,
+      fieldTripAktif:
+        raw.ganjil?.fieldTripAktif !== undefined ? raw.ganjil.fieldTripAktif : true,
+      tambahanAktif: Boolean(raw.ganjil?.tambahanAktif),
+      tambahan: Array.isArray(raw.ganjil?.tambahan) ? raw.ganjil.tambahan : [],
+    },
+    genap: {
+      p5Aktif: raw.genap?.p5Aktif !== undefined ? raw.genap.p5Aktif : true,
+      p5SamaGanjil:
+        raw.genap?.p5SamaGanjil !== undefined ? raw.genap.p5SamaGanjil : true,
+      p5: {
+        projek: raw.genap?.p5?.projek || '',
+        desk: raw.genap?.p5?.desk || '',
+        pred: raw.genap?.p5?.pred || '',
+      },
+      fieldTripAktif:
+        raw.genap?.fieldTripAktif !== undefined ? raw.genap.fieldTripAktif : true,
+      fieldTripSamaGanjil:
+        raw.genap?.fieldTripSamaGanjil !== undefined
+          ? raw.genap.fieldTripSamaGanjil
+          : true,
+      fieldTrip: {
+        kegiatan: raw.genap?.fieldTrip?.kegiatan || '',
+        lokasi: raw.genap?.fieldTrip?.lokasi || '',
+        desk: raw.genap?.fieldTrip?.desk || '',
+        pred: raw.genap?.fieldTrip?.pred || '',
+      },
+      tambahanAktif: Boolean(raw.genap?.tambahanAktif),
+      tambahan: Array.isArray(raw.genap?.tambahan) ? raw.genap.tambahan : [],
+    },
+  };
+}
+
+export function resolveKokurikulerRapor(
+  nis: string,
+  semester: string,
+  p5State: Record<string, any> = {},
+  fieldTripState: Record<string, any> = {},
+  kokurikulerState: Record<string, KokurikulerStudentConfig> = {}
+): ResolvedKokurikulerEntry[] {
+  const isGenap = semester === 'Genap';
+  const cfg = normalizeKokurikulerConfig(kokurikulerState?.[nis]);
+  const p5Ganjil = p5State?.[nis] || { projek: '', desk: '', pred: '' };
+  const ftGanjil = fieldTripState?.[nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+
+  const entries: ResolvedKokurikulerEntry[] = [];
+  let nomor = 1;
+
+  if (!isGenap) {
+    if (cfg.ganjil.p5Aktif) {
+      entries.push({
+        key: 'p5',
+        nomor: nomor++,
+        shortLabel: 'P5',
+        jenis: 'Projek Penguatan Profil Pelajar Pancasila (P5)',
+        subLabel: 'Projek',
+        judul: p5Ganjil.projek || '',
+        desk: p5Ganjil.desk || '',
+        pred: p5Ganjil.pred || '',
+      });
+    }
+    if (cfg.ganjil.fieldTripAktif) {
+      entries.push({
+        key: 'fieldTrip',
+        nomor: nomor++,
+        shortLabel: 'Field Trip',
+        jenis: 'Field Trip',
+        subLabel: 'Kegiatan',
+        judul: ftGanjil.kegiatan || '',
+        lokasi: ftGanjil.lokasi || '',
+        desk: ftGanjil.desk || '',
+        pred: ftGanjil.pred || '',
+      });
+    }
+    if (cfg.ganjil.tambahanAktif) {
+      cfg.ganjil.tambahan.forEach((item: KokurikulerCustomItem, idx: number) => {
+        entries.push({
+          key: item.id || `custom-ganjil-${idx}`,
+          nomor: nomor++,
+          shortLabel: item.nama?.trim() || `Kokurikuler ${nomor - 1}`,
+          jenis: item.nama?.trim() || 'Kokurikuler Tambahan',
+          subLabel: 'Kegiatan',
+          judul: item.kegiatan || '',
+          lokasi: item.lokasi || '',
+          desk: item.desk || '',
+          pred: item.pred || '',
+        });
+      });
+    }
+  } else {
+    if (cfg.genap.p5Aktif) {
+      const p5Src = cfg.genap.p5SamaGanjil ? p5Ganjil : cfg.genap.p5;
+      entries.push({
+        key: 'p5',
+        nomor: nomor++,
+        shortLabel: 'P5',
+        jenis: 'Projek Penguatan Profil Pelajar Pancasila (P5)',
+        subLabel: 'Projek',
+        judul: p5Src.projek || '',
+        desk: p5Src.desk || '',
+        pred: p5Src.pred || '',
+      });
+    }
+    if (cfg.genap.fieldTripAktif) {
+      const ftSrc = cfg.genap.fieldTripSamaGanjil ? ftGanjil : cfg.genap.fieldTrip;
+      entries.push({
+        key: 'fieldTrip',
+        nomor: nomor++,
+        shortLabel: 'Field Trip',
+        jenis: 'Field Trip',
+        subLabel: 'Kegiatan',
+        judul: ftSrc.kegiatan || '',
+        lokasi: ftSrc.lokasi || '',
+        desk: ftSrc.desk || '',
+        pred: ftSrc.pred || '',
+      });
+    }
+    // Carried-over custom items from Ganjil if marked active in Genap
+    if (cfg.ganjil.tambahanAktif) {
+      cfg.ganjil.tambahan.forEach((item: KokurikulerCustomItem, idx: number) => {
+        const aktifGenap = item.aktifGenap !== undefined ? item.aktifGenap : false;
+        if (!aktifGenap) return;
+        const samaGanjil = item.samaDenganGanjil !== undefined ? item.samaDenganGanjil : true;
+        const src =
+          samaGanjil || !item.genapOverride
+            ? item
+            : item.genapOverride;
+        entries.push({
+          key: item.id || `custom-carry-${idx}`,
+          nomor: nomor++,
+          shortLabel: src.nama?.trim() || item.nama?.trim() || `Kokurikuler ${nomor - 1}`,
+          jenis: src.nama?.trim() || item.nama?.trim() || 'Kokurikuler Lanjutan',
+          subLabel: 'Kegiatan',
+          judul: src.kegiatan || '',
+          lokasi: src.lokasi || '',
+          desk: src.desk || '',
+          pred: src.pred || '',
+        });
+      });
+    }
+    // New custom items specifically added for Semester Genap
+    if (cfg.genap.tambahanAktif) {
+      cfg.genap.tambahan.forEach((item: KokurikulerCustomItem, idx: number) => {
+        entries.push({
+          key: item.id || `custom-genap-${idx}`,
+          nomor: nomor++,
+          shortLabel: item.nama?.trim() || `Kokurikuler Baru ${idx + 1}`,
+          jenis: item.nama?.trim() || 'Kokurikuler Tambahan',
+          subLabel: 'Kegiatan',
+          judul: item.kegiatan || '',
+          lokasi: item.lokasi || '',
+          desk: item.desk || '',
+          pred: item.pred || '',
+        });
+      });
+    }
+  }
+
+  return entries;
+}
+
 export function getCatatanAuto(
   nis: string,
   mapelList: Mapel[],
@@ -651,11 +848,10 @@ export function getCatatanAuto(
   hadirState: Record<string, any>,
   p5State: Record<string, any>,
   isGenap: boolean,
-  fieldTripState: Record<string, any> = {}
+  fieldTripState: Record<string, any> = {},
+  kokurikulerState: Record<string, KokurikulerStudentConfig> = {}
 ): string {
   const hd = hadirState[nis] || { s: '', i: '', a: '', kep: '' };
-  const p5 = p5State[nis] || { pred: '' };
-  const ft = fieldTripState[nis] || { pred: '' };
   const parts: string[] = [];
 
   let sum = 0;
@@ -700,14 +896,27 @@ export function getCatatanAuto(
     }
   }
 
-  if (p5.pred && ft.pred) {
+  const activeKokur = resolveKokurikulerRapor(
+    nis,
+    isGenap ? 'Genap' : 'Ganjil',
+    p5State,
+    fieldTripState,
+    kokurikulerState
+  ).filter((item) => item.pred);
+
+  if (activeKokur.length === 1) {
     parts.push(
-      `Pada kegiatan kokurikuler, Ananda meraih predikat "${p5.pred}" pada P5 serta "${ft.pred}" pada Field Trip.`
+      `Pada kegiatan kokurikuler (${activeKokur[0].shortLabel}), Ananda meraih predikat "${activeKokur[0].pred}".`
     );
-  } else if (p5.pred) {
-    parts.push(`Pada kegiatan kokurikuler (P5), Ananda meraih predikat "${p5.pred}".`);
-  } else if (ft.pred) {
-    parts.push(`Pada kegiatan kokurikuler (Field Trip), Ananda meraih predikat "${ft.pred}".`);
+  } else if (activeKokur.length > 1) {
+    const listStr = activeKokur
+      .map((item, i) =>
+        i === activeKokur.length - 1
+          ? `serta "${item.pred}" pada ${item.shortLabel}`
+          : `"${item.pred}" pada ${item.shortLabel}`
+      )
+      .join(activeKokur.length === 2 ? ' ' : ', ');
+    parts.push(`Pada kegiatan kokurikuler, Ananda meraih predikat ${listStr}.`);
   }
 
   if (isGenap) {

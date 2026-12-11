@@ -9,12 +9,14 @@ import {
   HadirItem,
   P5Item,
   FieldTripItem,
+  KokurikulerStudentConfig,
 } from './types';
 import {
   LS_KEY,
   blankState,
   DEFAULT_SEKOLAH,
   DEFAULT_MAPEL,
+  normalizeKokurikulerConfig,
 } from './constants';
 import { Header } from './components/Header';
 import { DashboardTab } from './components/DashboardTab';
@@ -45,6 +47,7 @@ export default function App() {
           hadir: parsed.hadir || {},
           p5: parsed.p5 || {},
           fieldTrip: parsed.fieldTrip || {},
+          kokurikuler: parsed.kokurikuler || {},
           ui: { ...blank.ui, ...(parsed.ui || {}) },
         };
       }
@@ -230,6 +233,7 @@ export default function App() {
       hadir: sampleHadir,
       p5: sampleP5,
       fieldTrip: sampleFieldTrip,
+      kokurikuler: {},
       ui: {
         ...prev.ui,
         asis: '2025001',
@@ -280,6 +284,7 @@ export default function App() {
           hadir: imported.hadir || {},
           p5: imported.p5 || {},
           fieldTrip: imported.fieldTrip || {},
+          kokurikuler: imported.kokurikuler || {},
           ui: { ...blankState().ui, ...(imported.ui || {}) },
         });
         showToast('⬆️ Berkas backup berhasil dipulihkan.');
@@ -384,6 +389,7 @@ export default function App() {
           const newHadir = { ...prev.hadir };
           const newP5 = { ...prev.p5 };
           const newFieldTrip = { ...prev.fieldTrip };
+          const newKokur = { ...prev.kokurikuler };
 
           if (newNilai[oldNis]) {
             newNilai[newNis] = newNilai[oldNis];
@@ -405,6 +411,10 @@ export default function App() {
             newFieldTrip[newNis] = newFieldTrip[oldNis];
             delete newFieldTrip[oldNis];
           }
+          if (newKokur[oldNis]) {
+            newKokur[newNis] = newKokur[oldNis];
+            delete newKokur[oldNis];
+          }
 
           target.nis = newNis;
           copy[index] = target;
@@ -417,6 +427,7 @@ export default function App() {
             hadir: newHadir,
             p5: newP5,
             fieldTrip: newFieldTrip,
+            kokurikuler: newKokur,
           };
         }
       }
@@ -440,12 +451,14 @@ export default function App() {
         const newHadir = { ...prev.hadir };
         const newP5 = { ...prev.p5 };
         const newFieldTrip = { ...prev.fieldTrip };
+        const newKokur = { ...prev.kokurikuler };
 
         delete newNilai[nis];
         delete newEkskul[nis];
         delete newHadir[nis];
         delete newP5[nis];
         delete newFieldTrip[nis];
+        delete newKokur[nis];
 
         const copy = prev.siswa.filter((_, i) => i !== index);
         return {
@@ -456,6 +469,7 @@ export default function App() {
           hadir: newHadir,
           p5: newP5,
           fieldTrip: newFieldTrip,
+          kokurikuler: newKokur,
         };
       });
       showToast('Siswa berhasil dihapus.');
@@ -472,6 +486,7 @@ export default function App() {
         hadir: {},
         p5: {},
         fieldTrip: {},
+        kokurikuler: {},
       }));
       showToast('Semua data siswa dikosongkan.');
     }
@@ -688,6 +703,122 @@ export default function App() {
     });
   };
 
+  // Per-semester Kokurikuler config update
+  const handleUpdateKokurikuler = (
+    nis: string,
+    updater: (current: KokurikulerStudentConfig) => KokurikulerStudentConfig
+  ) => {
+    setState((prev) => {
+      const current = normalizeKokurikulerConfig(prev.kokurikuler?.[nis]);
+      return {
+        ...prev,
+        kokurikuler: {
+          ...prev.kokurikuler,
+          [nis]: updater(current),
+        },
+      };
+    });
+  };
+
+  const handleCopyKokurikulerToAll = (sourceNis: string, semView: 'Ganjil' | 'Genap') => {
+    if (state.siswa.length <= 1) return;
+    setState((prev) => {
+      const srcCfg = normalizeKokurikulerConfig(prev.kokurikuler?.[sourceNis]);
+      const srcP5 = prev.p5[sourceNis] || { projek: '', desk: '', pred: '' };
+      const srcFT = prev.fieldTrip[sourceNis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+
+      const nextP5 = { ...prev.p5 };
+      const nextFT = { ...prev.fieldTrip };
+      const nextKokur = { ...prev.kokurikuler };
+
+      prev.siswa.forEach((s) => {
+        if (s.nis === sourceNis) return;
+        const targetCfg = normalizeKokurikulerConfig(nextKokur[s.nis]);
+
+        if (semView === 'Ganjil') {
+          const prevGanjilMap = new Map(targetCfg.ganjil.tambahan.map((it) => [it.id, it]));
+          targetCfg.ganjil = {
+            p5Aktif: srcCfg.ganjil.p5Aktif,
+            fieldTripAktif: srcCfg.ganjil.fieldTripAktif,
+            tambahanAktif: srcCfg.ganjil.tambahanAktif,
+            tambahan: srcCfg.ganjil.tambahan.map((it) => {
+              const ex = prevGanjilMap.get(it.id);
+              return {
+                ...it,
+                desk: ex ? ex.desk : '',
+                pred: ex ? ex.pred : '',
+                aktifGenap: ex ? ex.aktifGenap : it.aktifGenap,
+                samaDenganGanjil: ex ? ex.samaDenganGanjil : it.samaDenganGanjil,
+                genapOverride: ex ? ex.genapOverride : undefined,
+              };
+            }),
+          };
+          const oldP5 = nextP5[s.nis] || { projek: '', desk: '', pred: '' };
+          nextP5[s.nis] = { ...oldP5, projek: srcP5.projek };
+          const oldFT = nextFT[s.nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+          nextFT[s.nis] = { ...oldFT, kegiatan: srcFT.kegiatan, lokasi: srcFT.lokasi };
+        } else {
+          const prevGenapMap = new Map(targetCfg.genap.tambahan.map((it) => [it.id, it]));
+          const srcCarryMap = new Map(
+            srcCfg.ganjil.tambahan.map((it) => [it.id, it])
+          );
+          targetCfg.ganjil.tambahan = targetCfg.ganjil.tambahan.map((it) => {
+            const srcCarry = srcCarryMap.get(it.id);
+            if (!srcCarry) return it;
+            return {
+              ...it,
+              aktifGenap: srcCarry.aktifGenap,
+              samaDenganGanjil: srcCarry.samaDenganGanjil,
+              genapOverride: srcCarry.genapOverride
+                ? {
+                    nama: srcCarry.genapOverride.nama,
+                    kegiatan: srcCarry.genapOverride.kegiatan,
+                    lokasi: srcCarry.genapOverride.lokasi,
+                    desk: it.genapOverride?.desk || '',
+                    pred: it.genapOverride?.pred || '',
+                  }
+                : it.genapOverride,
+            };
+          });
+          targetCfg.genap = {
+            ...targetCfg.genap,
+            p5Aktif: srcCfg.genap.p5Aktif,
+            p5SamaGanjil: srcCfg.genap.p5SamaGanjil,
+            p5: {
+              ...targetCfg.genap.p5,
+              projek: srcCfg.genap.p5.projek,
+            },
+            fieldTripAktif: srcCfg.genap.fieldTripAktif,
+            fieldTripSamaGanjil: srcCfg.genap.fieldTripSamaGanjil,
+            fieldTrip: {
+              ...targetCfg.genap.fieldTrip,
+              kegiatan: srcCfg.genap.fieldTrip.kegiatan,
+              lokasi: srcCfg.genap.fieldTrip.lokasi,
+            },
+            tambahanAktif: srcCfg.genap.tambahanAktif,
+            tambahan: srcCfg.genap.tambahan.map((it) => {
+              const ex = prevGenapMap.get(it.id);
+              return {
+                ...it,
+                desk: ex ? ex.desk : '',
+                pred: ex ? ex.pred : '',
+              };
+            }),
+          };
+        }
+        nextKokur[s.nis] = targetCfg;
+      });
+
+      return {
+        ...prev,
+        p5: nextP5,
+        fieldTrip: nextFT,
+        kokurikuler: nextKokur,
+      };
+    });
+    showToast(`Pilihan & judul kegiatan Semester ${semView} diterapkan ke semua siswa.`);
+  };
+
   // UI field update
   const handleUpdateUi = (field: string, val: any) => {
     setState((prev) => ({
@@ -797,6 +928,7 @@ export default function App() {
             nilaiState={state.nilai}
             p5State={state.p5}
             fieldTripState={state.fieldTrip}
+            kokurikulerState={state.kokurikuler}
             semester={state.sekolah.sem}
             onSelectSiswa={(nis) => handleUpdateUi('hdnis', nis)}
             onUpdateHadir={handleUpdateHadir}
@@ -807,11 +939,15 @@ export default function App() {
           <P5Tab
             selectedNis={state.ui.p5nis}
             siswaList={state.siswa}
+            semester={state.sekolah.sem}
             p5State={state.p5}
             fieldTripState={state.fieldTrip}
+            kokurikulerState={state.kokurikuler}
             onSelectSiswa={(nis) => handleUpdateUi('p5nis', nis)}
             onUpdateP5={handleUpdateP5}
             onUpdateFieldTrip={handleUpdateFieldTrip}
+            onUpdateKokurikuler={handleUpdateKokurikuler}
+            onCopyToAll={handleCopyKokurikulerToAll}
           />
         )}
 

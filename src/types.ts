@@ -66,6 +66,55 @@ export interface FieldTripItem {
   pred: string;
 }
 
+export interface KokurikulerCustomItem {
+  id: string;
+  nama: string;
+  kegiatan: string;
+  lokasi: string;
+  desk: string;
+  pred: string;
+  aktifGenap?: boolean;
+  samaDenganGanjil?: boolean;
+  genapOverride?: {
+    nama: string;
+    kegiatan: string;
+    lokasi: string;
+    desk: string;
+    pred: string;
+  };
+}
+
+export interface KokurikulerStudentConfig {
+  ganjil: {
+    p5Aktif: boolean;
+    fieldTripAktif: boolean;
+    tambahanAktif: boolean;
+    tambahan: KokurikulerCustomItem[];
+  };
+  genap: {
+    p5Aktif: boolean;
+    p5SamaGanjil: boolean;
+    p5: P5Item;
+    fieldTripAktif: boolean;
+    fieldTripSamaGanjil: boolean;
+    fieldTrip: FieldTripItem;
+    tambahanAktif: boolean;
+    tambahan: KokurikulerCustomItem[];
+  };
+}
+
+export interface ResolvedKokurikulerEntry {
+  key: string;
+  nomor: number;
+  shortLabel: string;
+  jenis: string;
+  subLabel: string;
+  judul: string;
+  lokasi?: string;
+  desk: string;
+  pred: string;
+}
+
 export type TabKey =
   | 'dashboard'
   | 'sekolah'
@@ -100,6 +149,7 @@ export interface AppState {
   hadir: Record<string, HadirItem>;
   p5: Record<string, P5Item>;
   fieldTrip: Record<string, FieldTripItem>;
+  kokurikuler: Record<string, KokurikulerStudentConfig>;
   ui: UIState;
 }
 

@@ -1,6 +1,12 @@
 import React, { useRef } from 'react';
 import { AppState, Siswa } from '../types';
-import { hitungNA, hitungCapaian, getCatatanAuto, getMapelInisial } from '../constants';
+import {
+  hitungNA,
+  hitungCapaian,
+  getCatatanAuto,
+  getMapelInisial,
+  resolveKokurikulerRapor,
+} from '../constants';
 import { Printer, Eye, School, BookOpen, AlertCircle } from 'lucide-react';
 
 interface CetakTabProps {
@@ -140,13 +146,13 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                   auto: true,
                   kep: '',
                 };
-                const p5 = state.p5[siswa.nis] || { projek: '', desk: '', pred: '' };
-                const ft = state.fieldTrip?.[siswa.nis] || {
-                  kegiatan: '',
-                  lokasi: '',
-                  desk: '',
-                  pred: '',
-                };
+                const kokurRows = resolveKokurikulerRapor(
+                  siswa.nis,
+                  state.sekolah.sem,
+                  state.p5,
+                  state.fieldTrip,
+                  state.kokurikuler
+                );
                 const eksList = state.ekskul[siswa.nis] || [
                   { nama: '', nilai: '' },
                   { nama: '', nilai: '' },
@@ -176,7 +182,8 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                       state.hadir,
                       state.p5,
                       isGenap,
-                      state.fieldTrip
+                      state.fieldTrip,
+                      state.kokurikuler
                     )
                   : hd.cat || '';
 
@@ -425,7 +432,7 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                       </div>
                     </div>
 
-                    {/* Section E: Kokurikuler (1. P5 & 2. Field Trip) */}
+                    {/* Section E: Kokurikuler (Sesuai Pilihan Semester Aktif) */}
                     <div className="my-2.5">
                       <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
                         E. Kokurikuler
@@ -446,47 +453,43 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                           </tr>
                         </thead>
                         <tbody>
-                          <tr>
-                            <td className="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">
-                              1
-                            </td>
-                            <td className="border border-slate-700 py-1.5 px-2 align-top">
-                              <div className="font-bold text-slate-900">
-                                Projek Penguatan Profil Pelajar Pancasila (P5)
-                              </div>
-                              <div className="text-[11px] text-slate-700 mt-0.5 leading-snug">
-                                <span className="font-semibold">Projek:</span> {p5.projek || '—'}
-                              </div>
-                            </td>
-                            <td className="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">
-                              {p5.desk || '—'}
-                            </td>
-                            <td className="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">
-                              {p5.pred || '—'}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">
-                              2
-                            </td>
-                            <td className="border border-slate-700 py-1.5 px-2 align-top">
-                              <div className="font-bold text-slate-900">Field Trip</div>
-                              <div className="text-[11px] text-slate-700 mt-0.5 leading-snug">
-                                <span className="font-semibold">Kegiatan:</span> {ft.kegiatan || '—'}
-                              </div>
-                              {ft.lokasi && (
-                                <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
-                                  <span className="font-semibold">Lokasi:</span> {ft.lokasi}
-                                </div>
-                              )}
-                            </td>
-                            <td className="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">
-                              {ft.desk || '—'}
-                            </td>
-                            <td className="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">
-                              {ft.pred || '—'}
-                            </td>
-                          </tr>
+                          {kokurRows.length === 0 ? (
+                            <tr>
+                              <td className="border border-slate-700 py-1.5 px-1 text-center">—</td>
+                              <td
+                                colSpan={3}
+                                className="border border-slate-700 py-1.5 px-2 text-slate-500 italic"
+                              >
+                                Tidak ada kegiatan kokurikuler pada semester {state.sekolah.sem || 'ini'}.
+                              </td>
+                            </tr>
+                          ) : (
+                            kokurRows.map((row) => (
+                              <tr key={row.key}>
+                                <td className="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">
+                                  {row.nomor}
+                                </td>
+                                <td className="border border-slate-700 py-1.5 px-2 align-top">
+                                  <div className="font-bold text-slate-900">{row.jenis}</div>
+                                  <div className="text-[11px] text-slate-700 mt-0.5 leading-snug">
+                                    <span className="font-semibold">{row.subLabel}:</span>{' '}
+                                    {row.judul || '—'}
+                                  </div>
+                                  {row.lokasi && (
+                                    <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                                      <span className="font-semibold">Lokasi:</span> {row.lokasi}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">
+                                  {row.desk || '—'}
+                                </td>
+                                <td className="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">
+                                  {row.pred || '—'}
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
