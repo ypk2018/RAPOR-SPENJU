@@ -252,6 +252,7 @@ function syncToSheets(stateJson) {
     var ekskulState = state.ekskul || {};
     var hadirState = state.hadir || {};
     var p5State = state.p5 || {};
+    var fieldTripState = state.fieldTrip || {};
 
     // 1. Sheet Sekolah
     writeTableSheet_(
@@ -378,8 +379,9 @@ function syncToSheets(stateJson) {
     var hadirP5Rows = siswaList.map(function (s) {
       var hd = hadirState[s.nis] || { s: '', i: '', a: '', cat: '', auto: true, kep: '' };
       var p5 = p5State[s.nis] || { projek: '', desk: '', pred: '' };
+      var ft = fieldTripState[s.nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
       var note = hd.auto
-        ? getCatatanAutoServer_(s.nis, mapelList, nilaiState, hadirState, p5State, isGenap)
+        ? getCatatanAutoServer_(s.nis, mapelList, nilaiState, hadirState, p5State, isGenap, fieldTripState)
         : (hd.cat || '');
       return [
         String(s.nis || ''),
@@ -391,13 +393,32 @@ function syncToSheets(stateJson) {
         p5.projek || '',
         p5.pred || '',
         p5.desk || '',
+        ft.kegiatan || '',
+        ft.lokasi || '',
+        ft.pred || '',
+        ft.desk || '',
         note
       ];
     });
     writeTableSheet_(
       ss,
       'Kehadiran_P5',
-      ['NIS', 'Nama Siswa', 'Sakit', 'Izin', 'Alpa', 'Keputusan', 'Projek P5', 'Predikat P5', 'Capaian P5', 'Catatan Wali Kelas'],
+      [
+        'NIS',
+        'Nama Siswa',
+        'Sakit',
+        'Izin',
+        'Alpa',
+        'Keputusan',
+        'Projek P5',
+        'Predikat P5',
+        'Capaian P5',
+        'Kegiatan Field Trip',
+        'Lokasi Field Trip',
+        'Predikat Field Trip',
+        'Capaian Field Trip',
+        'Catatan Wali Kelas'
+      ],
       hadirP5Rows,
       '#0e7c86'
     );
@@ -731,9 +752,10 @@ function hitungCapaianServer_(tpList, nilaiArr, namaSiswa) {
 /**
  * Generator Catatan Otomatis Wali Kelas di sisi server
  */
-function getCatatanAutoServer_(nis, mapelList, nilaiState, hadirState, p5State, isGenap) {
+function getCatatanAutoServer_(nis, mapelList, nilaiState, hadirState, p5State, isGenap, fieldTripState) {
   var hd = hadirState[nis] || { s: '', i: '', a: '', kep: '' };
   var p5 = p5State[nis] || { pred: '' };
+  var ft = (fieldTripState && fieldTripState[nis]) || { pred: '' };
   var parts = [];
 
   var sum = 0;
@@ -779,8 +801,12 @@ function getCatatanAutoServer_(nis, mapelList, nilaiState, hadirState, p5State, 
     }
   }
 
-  if (p5.pred) {
+  if (p5.pred && ft.pred) {
+    parts.push('Pada kegiatan kokurikuler, Ananda meraih predikat "' + p5.pred + '" pada P5 serta "' + ft.pred + '" pada Field Trip.');
+  } else if (p5.pred) {
     parts.push('Pada kegiatan kokurikuler (P5), Ananda meraih predikat "' + p5.pred + '".');
+  } else if (ft.pred) {
+    parts.push('Pada kegiatan kokurikuler (Field Trip), Ananda meraih predikat "' + ft.pred + '".');
   }
 
   if (isGenap) {

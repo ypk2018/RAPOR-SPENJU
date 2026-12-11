@@ -8,6 +8,7 @@ import {
   EkskulItem,
   HadirItem,
   P5Item,
+  FieldTripItem,
 } from './types';
 import {
   LS_KEY,
@@ -43,6 +44,7 @@ export default function App() {
           ekskul: parsed.ekskul || {},
           hadir: parsed.hadir || {},
           p5: parsed.p5 || {},
+          fieldTrip: parsed.fieldTrip || {},
           ui: { ...blank.ui, ...(parsed.ui || {}) },
         };
       }
@@ -202,6 +204,24 @@ export default function App() {
       '2025003': { projek: '', desk: '', pred: '' },
     };
 
+    const sampleFieldTrip: Record<string, FieldTripItem> = {
+      '2025001': {
+        kegiatan: 'Observasi Ekosistem & Budaya Lokal Papua',
+        lokasi: 'Danau Sentani & Museum Loka Budaya Waena',
+        desk:
+          'Ananda aktif mengamati keanekaragaman ekosistem serta warisan budaya lokal dan mampu menyusun laporan pengamatan lapangan dengan runtut.',
+        pred: 'Sangat Baik',
+      },
+      '2025002': {
+        kegiatan: 'Observasi Ekosistem & Budaya Lokal Papua',
+        lokasi: 'Danau Sentani & Museum Loka Budaya Waena',
+        desk:
+          'Ananda mengikuti rangkaian kunjungan lapangan dengan tertib serta mampu mencatat hasil pengamatan bersama kelompok.',
+        pred: 'Baik',
+      },
+      '2025003': { kegiatan: '', lokasi: '', desk: '', pred: '' },
+    };
+
     setState((prev) => ({
       ...prev,
       siswa: sampleSiswa,
@@ -209,6 +229,7 @@ export default function App() {
       ekskul: sampleEkskul,
       hadir: sampleHadir,
       p5: sampleP5,
+      fieldTrip: sampleFieldTrip,
       ui: {
         ...prev.ui,
         asis: '2025001',
@@ -258,6 +279,7 @@ export default function App() {
           ekskul: imported.ekskul || {},
           hadir: imported.hadir || {},
           p5: imported.p5 || {},
+          fieldTrip: imported.fieldTrip || {},
           ui: { ...blankState().ui, ...(imported.ui || {}) },
         });
         showToast('⬆️ Berkas backup berhasil dipulihkan.');
@@ -361,6 +383,7 @@ export default function App() {
           const newEkskul = { ...prev.ekskul };
           const newHadir = { ...prev.hadir };
           const newP5 = { ...prev.p5 };
+          const newFieldTrip = { ...prev.fieldTrip };
 
           if (newNilai[oldNis]) {
             newNilai[newNis] = newNilai[oldNis];
@@ -378,6 +401,10 @@ export default function App() {
             newP5[newNis] = newP5[oldNis];
             delete newP5[oldNis];
           }
+          if (newFieldTrip[oldNis]) {
+            newFieldTrip[newNis] = newFieldTrip[oldNis];
+            delete newFieldTrip[oldNis];
+          }
 
           target.nis = newNis;
           copy[index] = target;
@@ -389,6 +416,7 @@ export default function App() {
             ekskul: newEkskul,
             hadir: newHadir,
             p5: newP5,
+            fieldTrip: newFieldTrip,
           };
         }
       }
@@ -411,11 +439,13 @@ export default function App() {
         const newEkskul = { ...prev.ekskul };
         const newHadir = { ...prev.hadir };
         const newP5 = { ...prev.p5 };
+        const newFieldTrip = { ...prev.fieldTrip };
 
         delete newNilai[nis];
         delete newEkskul[nis];
         delete newHadir[nis];
         delete newP5[nis];
+        delete newFieldTrip[nis];
 
         const copy = prev.siswa.filter((_, i) => i !== index);
         return {
@@ -425,6 +455,7 @@ export default function App() {
           ekskul: newEkskul,
           hadir: newHadir,
           p5: newP5,
+          fieldTrip: newFieldTrip,
         };
       });
       showToast('Siswa berhasil dihapus.');
@@ -440,6 +471,7 @@ export default function App() {
         ekskul: {},
         hadir: {},
         p5: {},
+        fieldTrip: {},
       }));
       showToast('Semua data siswa dikosongkan.');
     }
@@ -639,6 +671,23 @@ export default function App() {
     });
   };
 
+  // Field Trip update
+  const handleUpdateFieldTrip = (nis: string, field: keyof FieldTripItem, value: string) => {
+    setState((prev) => {
+      const current = prev.fieldTrip[nis] || { kegiatan: '', lokasi: '', desk: '', pred: '' };
+      return {
+        ...prev,
+        fieldTrip: {
+          ...prev.fieldTrip,
+          [nis]: {
+            ...current,
+            [field]: value,
+          },
+        },
+      };
+    });
+  };
+
   // UI field update
   const handleUpdateUi = (field: string, val: any) => {
     setState((prev) => ({
@@ -747,6 +796,7 @@ export default function App() {
             hadirState={state.hadir}
             nilaiState={state.nilai}
             p5State={state.p5}
+            fieldTripState={state.fieldTrip}
             semester={state.sekolah.sem}
             onSelectSiswa={(nis) => handleUpdateUi('hdnis', nis)}
             onUpdateHadir={handleUpdateHadir}
@@ -758,8 +808,10 @@ export default function App() {
             selectedNis={state.ui.p5nis}
             siswaList={state.siswa}
             p5State={state.p5}
+            fieldTripState={state.fieldTrip}
             onSelectSiswa={(nis) => handleUpdateUi('p5nis', nis)}
             onUpdateP5={handleUpdateP5}
+            onUpdateFieldTrip={handleUpdateFieldTrip}
           />
         )}
 

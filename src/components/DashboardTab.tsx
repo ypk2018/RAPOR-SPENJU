@@ -197,7 +197,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             { step: '2', title: 'Data Siswa', desc: 'Input manual / CSV', tab: 'siswa' },
             { step: '3', title: 'TP & Mapel', desc: 'Atur 5 TP per mapel', tab: 'tp' },
             { step: '4', title: 'Asessmen', desc: 'Entri nilai per TP', tab: 'asessmen' },
-            { step: '5', title: 'Ekskul & Hadir', desc: 'Absensi, Catatan & P5', tab: 'hadir' },
+            { step: '5', title: 'Ekskul & Kokurikuler', desc: 'Absensi, P5 & Field Trip', tab: 'hadir' },
             { step: '6', title: 'Legger', desc: 'Rekap & Peringkat', tab: 'legger' },
             { step: '7', title: 'Cetak Raport', desc: 'Preview & Cetak PDF', tab: 'cetak' },
           ].map((item) => (

@@ -59,6 +59,13 @@ export interface P5Item {
   pred: string;
 }
 
+export interface FieldTripItem {
+  kegiatan: string;
+  lokasi: string;
+  desk: string;
+  pred: string;
+}
+
 export type TabKey =
   | 'dashboard'
   | 'sekolah'
@@ -92,6 +99,7 @@ export interface AppState {
   ekskul: Record<string, EkskulItem[]>;
   hadir: Record<string, HadirItem>;
   p5: Record<string, P5Item>;
+  fieldTrip: Record<string, FieldTripItem>;
   ui: UIState;
 }
 

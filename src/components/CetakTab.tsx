@@ -141,6 +141,12 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                   kep: '',
                 };
                 const p5 = state.p5[siswa.nis] || { projek: '', desk: '', pred: '' };
+                const ft = state.fieldTrip?.[siswa.nis] || {
+                  kegiatan: '',
+                  lokasi: '',
+                  desk: '',
+                  pred: '',
+                };
                 const eksList = state.ekskul[siswa.nis] || [
                   { nama: '', nilai: '' },
                   { nama: '', nilai: '' },
@@ -163,7 +169,15 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
 
                 const rataRata = validCount > 0 ? (totalNA / validCount).toFixed(2) : '—';
                 const finalNote = hd.auto
-                  ? getCatatanAuto(siswa.nis, state.mapel, state.nilai, state.hadir, state.p5, isGenap)
+                  ? getCatatanAuto(
+                      siswa.nis,
+                      state.mapel,
+                      state.nilai,
+                      state.hadir,
+                      state.p5,
+                      isGenap,
+                      state.fieldTrip
+                    )
                   : hd.cat || '';
 
                 return (
@@ -411,28 +425,70 @@ export const CetakTab: React.FC<CetakTabProps> = ({ state, onUpdateUi, onShowToa
                       </div>
                     </div>
 
-                    {/* Section E: Kokurikuler P5 */}
+                    {/* Section E: Kokurikuler (1. P5 & 2. Field Trip) */}
                     <div className="my-2.5">
                       <div className="font-bold text-xs sm:text-sm mb-1 uppercase tracking-wide">
-                        E. Kokurikuler — Projek Penguatan Profil Pelajar Pancasila (P5)
+                        E. Kokurikuler
                       </div>
-                      <div className="border border-slate-700 p-2 text-xs space-y-1">
-                        <div className="flex">
-                          <span className="w-20 font-semibold">Projek</span>
-                          <span className="w-3">:</span>
-                          <span className="flex-1 font-bold">{p5.projek || '—'}</span>
-                        </div>
-                        <div className="flex">
-                          <span className="w-20 font-semibold">Capaian</span>
-                          <span className="w-3">:</span>
-                          <span className="flex-1 leading-relaxed">{p5.desk || '—'}</span>
-                        </div>
-                        <div className="flex">
-                          <span className="w-20 font-semibold">Predikat</span>
-                          <span className="w-3">:</span>
-                          <span className="flex-1 font-bold">{p5.pred || '—'}</span>
-                        </div>
-                      </div>
+                      <table className="w-full text-xs border-collapse border border-slate-700">
+                        <thead className="bg-slate-100">
+                          <tr>
+                            <th className="border border-slate-700 py-1 px-1.5 text-center w-7">No</th>
+                            <th className="border border-slate-700 py-1 px-2 text-left w-56">
+                              Jenis Kokurikuler &amp; Kegiatan
+                            </th>
+                            <th className="border border-slate-700 py-1 px-2 text-left">
+                              Capaian Kompetensi
+                            </th>
+                            <th className="border border-slate-700 py-1 px-2 text-center w-28">
+                              Predikat
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td className="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">
+                              1
+                            </td>
+                            <td className="border border-slate-700 py-1.5 px-2 align-top">
+                              <div className="font-bold text-slate-900">
+                                Projek Penguatan Profil Pelajar Pancasila (P5)
+                              </div>
+                              <div className="text-[11px] text-slate-700 mt-0.5 leading-snug">
+                                <span className="font-semibold">Projek:</span> {p5.projek || '—'}
+                              </div>
+                            </td>
+                            <td className="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">
+                              {p5.desk || '—'}
+                            </td>
+                            <td className="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">
+                              {p5.pred || '—'}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-700 py-1.5 px-1 text-center align-top font-semibold">
+                              2
+                            </td>
+                            <td className="border border-slate-700 py-1.5 px-2 align-top">
+                              <div className="font-bold text-slate-900">Field Trip</div>
+                              <div className="text-[11px] text-slate-700 mt-0.5 leading-snug">
+                                <span className="font-semibold">Kegiatan:</span> {ft.kegiatan || '—'}
+                              </div>
+                              {ft.lokasi && (
+                                <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                                  <span className="font-semibold">Lokasi:</span> {ft.lokasi}
+                                </div>
+                              )}
+                            </td>
+                            <td className="border border-slate-700 py-1.5 px-2 align-top leading-relaxed">
+                              {ft.desk || '—'}
+                            </td>
+                            <td className="border border-slate-700 py-1.5 px-2 text-center align-top font-bold">
+                              {ft.pred || '—'}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
 
                     {/* Keputusan Akhir Tahun (Semester Genap) */}

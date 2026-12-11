@@ -240,6 +240,7 @@ export function blankState(): AppState {
     ekskul: {},
     hadir: {},
     p5: {},
+    fieldTrip: {},
     ui: {
       tab: 'dashboard',
       amode: 'siswa',
@@ -649,10 +650,12 @@ export function getCatatanAuto(
   nilaiState: Record<string, Record<string, string[]>>,
   hadirState: Record<string, any>,
   p5State: Record<string, any>,
-  isGenap: boolean
+  isGenap: boolean,
+  fieldTripState: Record<string, any> = {}
 ): string {
   const hd = hadirState[nis] || { s: '', i: '', a: '', kep: '' };
   const p5 = p5State[nis] || { pred: '' };
+  const ft = fieldTripState[nis] || { pred: '' };
   const parts: string[] = [];
 
   let sum = 0;
@@ -697,8 +700,14 @@ export function getCatatanAuto(
     }
   }
 
-  if (p5.pred) {
+  if (p5.pred && ft.pred) {
+    parts.push(
+      `Pada kegiatan kokurikuler, Ananda meraih predikat "${p5.pred}" pada P5 serta "${ft.pred}" pada Field Trip.`
+    );
+  } else if (p5.pred) {
     parts.push(`Pada kegiatan kokurikuler (P5), Ananda meraih predikat "${p5.pred}".`);
+  } else if (ft.pred) {
+    parts.push(`Pada kegiatan kokurikuler (Field Trip), Ananda meraih predikat "${ft.pred}".`);
   }
 
   if (isGenap) {

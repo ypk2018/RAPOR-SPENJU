@@ -69,10 +69,10 @@ export const PetunjukTab: React.FC = () => {
               <span className="w-6 h-6 rounded-full bg-teal-700 text-white flex items-center justify-center text-xs">
                 5
               </span>
-              <span>Ekskul, Kehadiran &amp; P5</span>
+              <span>Ekskul, Kehadiran &amp; Kokurikuler</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Isi kegiatan ekstrakurikuler, ketidakhadiran (Sakit, Izin, Alpa), serta projek Kokurikuler P5. Tersedia fitur <strong>🤖 Catatan Otomatis Wali Kelas</strong> yang menyimpulkan rata-rata nilai, absensi, dan capaian P5. Pada semester Genap, terdapat pilihan <strong>Keputusan Akhir Tahun</strong> (Naik/Tinggal Kelas/Lulus).
+              Isi kegiatan ekstrakurikuler, ketidakhadiran (Sakit, Izin, Alpa), serta dua jenis kegiatan Kokurikuler: <strong>1. P5</strong> dan <strong>2. Field Trip</strong>. Tersedia fitur <strong>🤖 Catatan Otomatis Wali Kelas</strong> yang menyimpulkan rata-rata nilai, absensi, serta capaian P5 &amp; Field Trip. Pada semester Genap, terdapat pilihan <strong>Keputusan Akhir Tahun</strong> (Naik/Tinggal Kelas/Lulus).
             </p>
           </div>
 

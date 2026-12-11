@@ -10,6 +10,7 @@ interface HadirTabProps {
   hadirState: Record<string, HadirItem>;
   nilaiState: Record<string, Record<string, string[]>>;
   p5State: Record<string, any>;
+  fieldTripState: Record<string, any>;
   semester: string;
   onSelectSiswa: (nis: string) => void;
   onUpdateHadir: (nis: string, field: keyof HadirItem, value: any) => void;
@@ -22,6 +23,7 @@ export const HadirTab: React.FC<HadirTabProps> = ({
   hadirState,
   nilaiState,
   p5State,
+  fieldTripState,
   semester,
   onSelectSiswa,
   onUpdateHadir,
@@ -43,7 +45,15 @@ export const HadirTab: React.FC<HadirTabProps> = ({
 
   const item = currentSiswa ? getHadir(currentSiswa.nis) : null;
   const autoNote = currentSiswa
-    ? getCatatanAuto(currentSiswa.nis, mapelList, nilaiState, hadirState, p5State, isGenap)
+    ? getCatatanAuto(
+        currentSiswa.nis,
+        mapelList,
+        nilaiState,
+        hadirState,
+        p5State,
+        isGenap,
+        fieldTripState
+      )
     : '';
 
   return (
@@ -172,10 +182,10 @@ export const HadirTab: React.FC<HadirTabProps> = ({
               {item.auto ? (
                 <div className="space-y-2">
                   <div className="p-3 bg-white rounded-lg border border-dashed border-teal-300 text-xs sm:text-sm text-slate-800 leading-relaxed italic">
-                    {autoNote || 'Catatan otomatis tersusun setelah nilai, absensi, atau P5 terisi...'}
+                    {autoNote || 'Catatan otomatis tersusun setelah nilai, absensi, atau kokurikuler terisi...'}
                   </div>
                   <p className="text-[11px] text-teal-800">
-                    Sistem merangkum capaian nilai rata-rata, rekap absensi, dan capaian P5
+                    Sistem merangkum capaian nilai rata-rata, rekap absensi, dan capaian Kokurikuler (P5 &amp; Field Trip)
                     {isGenap ? ' serta keputusan kenaikan kelas/kelulusan' : ''} secara otomatis.
                   </p>
                 </div>
