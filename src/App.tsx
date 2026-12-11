@@ -364,19 +364,28 @@ export default function App() {
 
   // Students updates
   const handleAddSiswa = () => {
-    const newSiswa: Siswa = {
-      nis: '',
-      nisn: '',
-      nama: '',
-      jk: 'L',
-      tl: '',
-      tgl: '',
-      kelas: state.sekolah.kelas || 'VII A',
-    };
-    setState((prev) => ({
-      ...prev,
-      siswa: [...prev.siswa, newSiswa],
-    }));
+    setState((prev) => {
+      const used = new Set(prev.siswa.map((s) => String(s.nis).trim()).filter(Boolean));
+      let seq = prev.siswa.length + 1;
+      let nextNis = `2025${String(seq).padStart(3, '0')}`;
+      while (used.has(nextNis)) {
+        seq++;
+        nextNis = `2025${String(seq).padStart(3, '0')}`;
+      }
+      const newSiswa: Siswa = {
+        nis: nextNis,
+        nisn: '',
+        nama: '',
+        jk: 'L',
+        tl: '',
+        tgl: '',
+        kelas: prev.sekolah.kelas || 'VII A',
+      };
+      return {
+        ...prev,
+        siswa: [...prev.siswa, newSiswa],
+      };
+    });
     showToast('Siswa baru ditambahkan.');
   };
 
@@ -393,8 +402,9 @@ export default function App() {
           return prev;
         }
 
-        // Migrate records key if NIS changed
-        if (oldNis && newNis && oldNis !== newNis) {
+        const sameOldCount = prev.siswa.filter((x) => String(x.nis) === oldNis).length;
+        // Migrate records key if NIS changed (including legacy empty-NIS student if unique)
+        if (newNis && oldNis !== newNis && (oldNis !== '' || sameOldCount === 1)) {
           const newNilai = { ...prev.nilai };
           const newEkskul = { ...prev.ekskul };
           const newHadir = { ...prev.hadir };
